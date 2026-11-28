@@ -49,7 +49,32 @@ HEX_NUT: dict[str, HexNutSpec] = {
 # ISO 10511 nyloc (prevailing-torque) nuts: same across-flats, taller.
 NYLOC_NUT: dict[str, HexNutSpec] = {
     "M5": HexNutSpec(across_flats=8.0, thickness=5.0),
+    "M6": HexNutSpec(across_flats=10.0, thickness=6.0),
     "M8": HexNutSpec(across_flats=13.0, thickness=8.0),
+    "M10": HexNutSpec(across_flats=16.0, thickness=10.0),
+}
+
+
+@dataclass(frozen=True)
+class WasherSpec:
+    inner_dia: float
+    outer_dia: float
+    thickness: float
+
+
+# ISO 7089 standard flat washers.
+FLAT_WASHER: dict[str, WasherSpec] = {
+    "M6": WasherSpec(inner_dia=6.4, outer_dia=12.0, thickness=1.6),
+    "M8": WasherSpec(inner_dia=8.4, outer_dia=16.0, thickness=1.6),
+    "M10": WasherSpec(inner_dia=10.5, outer_dia=20.0, thickness=2.0),
+}
+
+# ISO 7093 / DIN 9021 wide load-spreading ("fender") washers -- preferred under
+# bolts clamping onto ASA-CF / PETG-CF to keep bearing stress low and limit creep.
+FENDER_WASHER: dict[str, WasherSpec] = {
+    "M6": WasherSpec(inner_dia=6.4, outer_dia=18.0, thickness=1.6),
+    "M8": WasherSpec(inner_dia=8.4, outer_dia=24.0, thickness=2.0),
+    "M10": WasherSpec(inner_dia=10.5, outer_dia=30.0, thickness=2.5),
 }
 
 # ISO 4017 hex-head bolt heads, for a pocket that captures the head so the bolt
@@ -58,6 +83,7 @@ HEX_HEAD: dict[str, HexNutSpec] = {
     "M5": HexNutSpec(across_flats=8.0, thickness=3.5),
     "M6": HexNutSpec(across_flats=10.0, thickness=4.0),
     "M8": HexNutSpec(across_flats=13.0, thickness=5.3),
+    "M10": HexNutSpec(across_flats=16.0, thickness=6.4),
 }
 
 
