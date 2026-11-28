@@ -90,7 +90,8 @@ needed; read the PNGs to check the shape against reference photos. A part with
 several variants gets one set of views per exported STEP; an assembly renders as
 one coloured scene with its reference geometry see-through (it exports glTF,
 which carries colour and alpha -- F3D ignores STEP colours; its axis widget then
-labels the up axis Y). `PARAM_<NAME>=x` overrides pass through. The committed
+labels the up axis Y). `--sheet` also writes `exports/<step>_views.svg`: the views side by
+side, labelled, in one file to open or send. `PARAM_<NAME>=x` overrides pass through. The committed
 `.step` is never touched. Use the OCP viewer above for interactive orbit and sections.
 
 ## Assemblies: several parts in one scene

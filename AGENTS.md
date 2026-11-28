@@ -282,6 +282,11 @@ valid: catches the stray-blob bug above and broken booleans), `assert_bbox`, `as
 `bed_fit(...)` printed so the print orientation is on record. Prefer
 extending that module over writing a check inline in one part.
 
+A part that carries load (a phone stand, an arm, a clamp jaw) also names its load cases and checks
+them with `common/strength.py` (`bending_stress` / `strip_stress` + `check_safety`): say which way
+the stress runs relative to the print layers -- across them is the weak direction -- and keep the
+default 4x safety factor. "Looks too thin" from the user is answered with these numbers, then a fix.
+
 Parts that move (hinges, sliders, clips) check their fit in the script at
 every limit of travel -- each click position, the stops, stowed -- and
 include a positive control that proves the check can see a collision (e.g.

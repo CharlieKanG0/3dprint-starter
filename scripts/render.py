@@ -1,6 +1,6 @@
 """Render a part or an assembly to PNG views with F3D -- no viewer server needed.
 
-    ./venv/bin/python scripts/render.py <name> [--views iso,top,front,right] [--size 900]
+    ./venv/bin/python scripts/render.py <name> [--views iso,top,front,right,bottom] [--size 900] [--sheet]
 
 <name> is a part (parts/<name>/<name>.py) or an assembly
 (assemblies/<name>/<name>.py, common/assembly.py). The script runs headless in
@@ -10,7 +10,9 @@ exports is rendered -- a multi-variant part gives one set of views per variant;
 an assembly gives one coloured scene. PARAM_<NAME>=x overrides pass through, so
 a sweep renders too. A part whose layout.py sets DOWN (the axis pointing down when installed) also
 gets an "installed" view, drawn the way up it is used. Prints one PNG path per view (exports/<step>_<view>.png);
-read them to check the shape against the reference photos. Needs `brew install f3d`.
+read them to check the shape against the reference photos. `--sheet` also writes one SVG per model,
+exports/<step>_views.svg, with its views side by side and labelled -- a single picture to send someone.
+Needs `brew install f3d`.
 """
 
 import argparse
@@ -36,6 +38,7 @@ VIEWS = {
     "top": ("0,0,-1", "0,1,0"),
     "front": ("0,1,0", "0,0,1"),    # looking along +Y (sees the -Y face)
     "right": ("-1,0,0", "0,0,1"),   # looking along -X (sees the +X face)
+    "bottom": ("-1,1,1", "0,0,1"),  # camera at +X,-Y,-Z, looking up: what's on the bed face (magnet pockets, chamfers)
 }
 
 
@@ -69,6 +72,7 @@ def main() -> int:
     ap.add_argument("part", help="part or assembly name")
     ap.add_argument("--views", default="iso,top,front,right")
     ap.add_argument("--size", type=int, default=900)
+    ap.add_argument("--sheet", action="store_true", help="also write exports/<step>_views.svg: the views side by side")
     args = ap.parse_args()
 
     if not shutil.which("f3d"):
@@ -102,7 +106,36 @@ def main() -> int:
         rc = render(step, views, args.size)
         if rc:
             return rc
+        if args.sheet:
+            print(sheet(step, views, args.size))
     return 0
+
+
+VIEW_LABELS = {"iso": "3/4 view", "top": "from above", "front": "from the front (-Y side)",
+               "right": "from the right (+X side)", "installed": "as installed"}
+
+
+def sheet(step: Path, views: list[str], size: int) -> Path:
+    """One SVG with the rendered views of `step` side by side, each under a label. The PNGs are embedded
+    (base64), so the file stands alone: open it in a browser or send it."""
+    import base64
+    from xml.sax.saxutils import escape
+
+    pad, label_h = 20, 44
+    cells = []
+    for i, name in enumerate(views):
+        png = EXPORTS / f"{step.stem}_{name}.png"
+        data = base64.b64encode(png.read_bytes()).decode()
+        x = pad + i * (size + pad)
+        cells.append(
+            f'<text x="{x + size / 2}" y="{pad + 28}" font-family="Helvetica, Arial, sans-serif" font-size="26" '
+            f'text-anchor="middle" fill="#111">{escape(VIEW_LABELS.get(name, name))}</text>'
+            f'<image x="{x}" y="{pad + label_h}" width="{size}" height="{size}" href="data:image/png;base64,{data}"/>')
+    w, h = pad + len(views) * (size + pad), 2 * pad + label_h + size
+    out = EXPORTS / f"{step.stem}_views.svg"
+    out.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+                   f'<rect width="100%" height="100%" fill="#fff"/>{"".join(cells)}</svg>')
+    return out
 
 
 def y_up(vec: str) -> str:
