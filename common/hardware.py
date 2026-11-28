@@ -1,4 +1,4 @@
-"""Standard hardware dimensions: counterbored bolts, heat-set inserts.
+"""Standard hardware dimensions: counterbored bolts, heat-set inserts, disc magnets.
 
 Clearance-hole and counterbore values are the usual ISO medium-fit numbers
 for ISO 4762 socket-head cap screws (ISO 273 clearance class "medium",
@@ -98,4 +98,19 @@ HEATSET: dict[str, HeatsetSpec] = {
     "M4": HeatsetSpec(hole_dia=5.6, hole_depth=6.0),
     "M5": HeatsetSpec(hole_dia=6.4, hole_depth=8.0),
     "M6": HeatsetSpec(hole_dia=8.1, hole_depth=9.5),
+}
+
+
+@dataclass(frozen=True)
+class MagnetSpec:
+    dia: float
+    thickness: float  # magnetised through the thickness
+
+
+# Axially magnetised N52 disc magnets, keyed "<dia>x<thickness>". Glue them into a FIT["slip"] pocket
+# (CA glue); facing pairs must show opposite poles -- check before the glue sets.
+DISC_MAGNET: dict[str, MagnetSpec] = {
+    "6x3": MagnetSpec(dia=6.0, thickness=3.0),
+    "8x3": MagnetSpec(dia=8.0, thickness=3.0),
+    "10x3": MagnetSpec(dia=10.0, thickness=3.0),
 }
