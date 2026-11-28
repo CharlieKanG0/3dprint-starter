@@ -10,12 +10,13 @@ PART_CHECK=1, so nothing is exported or sent to a viewer (see common/output.py)
 and committed .step files are never rewritten. Run by the pre-commit hook
 (.githooks/pre-commit) with --staged, so a change to common/ can't silently break
 a part while a half-finished part elsewhere can't block an unrelated commit. A part whose layout.py
-is still waiting for the user's letter (CONFIRMED empty) is listed as "wait", not failed:
-it refuses to build by design, and that must not block a fix to the shared code. A part whose
-layout.py sets OPEN (what it is waiting on) has that printed beside its result.
+is still waiting for the user's letter (CONFIRMED empty) -- and any assembly that loads it -- is listed
+as "wait", not failed: it refuses to build by design, and that must not block a fix to the shared code.
+A part whose layout.py sets OPEN (what it is waiting on) has that printed beside its result.
 """
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -58,6 +59,14 @@ def staged_parts() -> list[str]:
     ]
 
 
+def _pending_dep(script: Path) -> str | None:
+    """First part loaded by an assembly whose layout.py is still waiting for confirmation."""
+    for dep in re.findall(r'\b(?:part|load_part)\(\s*["\']([A-Za-z0-9_]+)["\']', script.read_text()):
+        if layout_pending(ROOT / "parts" / dep):
+            return dep
+    return None
+
+
 def main() -> int:
     env = {**os.environ, "PART_CHECK": "1"}
     failed = []
@@ -83,10 +92,18 @@ def main() -> int:
             why = open_ or "the user's letter (layout not confirmed)"
             print(f"wait  {script.stem}  (waiting on: {why})")
             continue
+        if kind_of(script) == "assemblies":
+            dep = _pending_dep(script)
+            if dep:
+                print(f"wait  {script.stem}  (waiting on: {dep}'s layout)")
+                continue
         result = subprocess.run(
             [sys.executable, str(script)], env=env, capture_output=True, text=True, timeout=600
         )
         ok = result.returncode == 0
+        if not ok and kind_of(script) == "assemblies" and "the layout is not confirmed" in (result.stderr or ""):
+            print(f"wait  {script.stem}  (waiting on: a part's layout)")
+            continue
         print(f"{'ok  ' if ok else 'FAIL'}  {script.stem}" + (f"  (waiting on: {open_})" if open_ else ""))
         if not ok:
             failed.append(script.stem)
