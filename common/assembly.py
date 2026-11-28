@@ -11,6 +11,7 @@ parts -- a bracket on a slat, a box and its lid, a whole roof system:
     asm.add("mount right", mount, at=(100, 0, 0), group="mounts")
     asm.check_overlaps()                                          # every pair, true volumes
     asm.assert_gap("mount left", "mount right", 50, None)         # names, groups, or fnmatch globs
+    asm.assert_in_slots("bolts", "rail", lines=[-10, 10], play=0.2, axis="Y")  # bolt shanks in the rail's slots
     asm.finish()                                                  # viewer, or STEP in render mode
 
 Run modes are the ones in common/output.py: PART_CHECK=1 (build_all) runs the
@@ -274,6 +275,38 @@ class Assembly:
             d = min(ia.shape.distance_to(ib.shape) for ib in self.select(b) if ib is not ia)
             assert d <= tol, f"{self.name}: {ia.name} is {d:.3f} mm from {b!r}, expected to touch"
         print(f"{self.name}: every {a} touches {b} ok")
+
+    def assert_in_slots(self, sel: str, slots: str, lines: list[float], play: float, axis: str = "X",
+                        probe: float | None = None) -> None:
+        """Every instance matching `sel` (a bolt, pin or key) sits in a slot matching `slots`.
+
+        Two checks, because the overlap check alone can't prove it:
+          * each instance's centre along `axis` is within `play` of one of `lines` (the slot
+            centrelines, world coordinates) -- holds even where the slot is opened up (a drop-in
+            pocket, a cut-out), where nothing is there to hit;
+          * positive control: moved `probe` along `axis` (default play + 0.5 mm), at least one of
+            them must overlap something matching `slots` -- proof the slot walls are really in the
+            model (a slot drawn too wide, or a plain box for the rail, would pass everything else).
+        Model the instance reaching into the slot (e.g. a bolt shank from under the slot's lips).
+        """
+        i = "XYZ".index(axis.upper())
+        insts, walls = self.select(sel), self.select(slots)
+        for inst in insts:
+            c = tuple(inst.shape.center())[i]
+            off = min(abs(c - x) for x in lines)
+            assert off <= play + 1e-6, (
+                f"{self.name}: {inst.name} is {off:.3f} mm off the nearest {slots} centreline (play {play:.3f})")
+        step = play + 0.5 if probe is None else probe
+        assert step > play, f"probe {step} must exceed the play {play}, or a correct fit would 'collide'"
+        shift = [0.0, 0.0, 0.0]
+        shift[i] = step
+        moved = Location(tuple(shift))
+        hit = any(overlap_volume(inst.shape.moved(moved), w.shape) > 1e-3
+                  for inst in insts for w in walls if _bbox_overlap(inst.shape.moved(moved), w.shape))
+        assert hit, (f"{self.name}: positive control failed -- {sel} moved {step} mm along {axis} hits no {slots} "
+                     f"wall, so the slot check can't see a miss (is the slot modelled, and does {sel} reach into it?)")
+        print(f"{self.name}: all {len(insts)} {sel} in {slots} (on a centreline within +-{play:.3f} mm; "
+              f"{step:.2f} mm off would hit) ok")
 
     # --- output ---
 
