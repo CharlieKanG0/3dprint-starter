@@ -57,8 +57,9 @@ beside it and combined (`common/meshmod.py`). The sketch-first rule still applie
 8. **Report:** what changed (numbers), every ASSUMED value, the checks, what to print first to test
    the fit (where fit is the question, export a short `test_piece` through that feature), hardware to buy, and the slicer settings for their printer and material. The `.3mf` is
    geometry only: they pick their own profile. Licence caveat if the file's licence is restrictive.
-   **Hand it to their slicer:** open the `.3mf` in the slicer `PROJECT.md` names (macOS:
-   `open -a "<Slicer>" <file>`) and show it in the file browser (`open -R <file>`), so they never
+   **Hand it to their slicer:** open the `.3mf` in the slicer `PROJECT.md` names, in a new
+   project/window every time -- never imported into a project they already have open (macOS:
+   `open -n -a "<Slicer>" <file>`; plain `open -a` adds it to the open project) -- and show it in the file browser (`open -R <file>`), so they never
    hunt for a path. Not named yet? Ask once and write it into `PROJECT.md`.
 
 Fix friction you meet in the helpers themselves, generically (`common/meshmod.py`,

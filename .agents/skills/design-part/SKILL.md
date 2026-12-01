@@ -42,8 +42,9 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
    feature: `export_mesh(meshmod.test_piece(part, ...))`) -- and, if the user described
    a new real object future parts will likely fit, offer to save it to
    `things/` (AGENTS.md), unless you already asked.
-   **Hand it to their slicer:** open the `.step` in the slicer `PROJECT.md` names (macOS:
-   `open -a "<Slicer>" <file>`) and show it in the file browser (`open -R <file>`), so they never
+   **Hand it to their slicer:** open the `.step` in the slicer `PROJECT.md` names, in a new
+   project/window every time -- never imported into a project they already have open (macOS:
+   `open -n -a "<Slicer>" <file>`; plain `open -a` adds it to the open project) -- and show it in the file browser (`open -R <file>`), so they never
    hunt for a path. Not named yet? Ask once and write it into `PROJECT.md`.
 
 A new mechanism halfway through (a different joint, a lock, a way to fold)
