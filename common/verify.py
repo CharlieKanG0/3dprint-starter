@@ -197,14 +197,22 @@ def bed_fit(part, bed: tuple[float, float] = printer.BED, margin: float = printe
 def fit_points(pts: list[tuple[float, float]], bed: tuple[float, float] = printer.BED,
                margin: float = printer.BED_MARGIN) -> BedFit:
     """`bed_fit` for any outline given as (x, y) points -- a CAD part's edges, or a mesh's hull
-    (common/meshmod.py `mesh_bed_fit`)."""
+    (common/meshmod.py `mesh_bed_fit`).
+
+    Picks the 0-179 deg rotation that maximizes worst-case clearance on the usable rectangular bed
+    (tie-broken by smaller max span)."""
+    usable_x = bed[0] - 2 * margin
+    usable_y = bed[1] - 2 * margin
     best = None
+    best_key = None
     for deg in range(180):
         a = math.radians(deg)
         c, s = math.cos(a), math.sin(a)
         xs = [x * c - y * s for x, y in pts]
         ys = [x * s + y * c for x, y in pts]
         w, h = max(xs) - min(xs), max(ys) - min(ys)
-        if best is None or max(w, h) < max(best[1], best[2]):
+        key = (round(min(usable_x - w, usable_y - h), 6), round(-max(w, h), 6))
+        if best_key is None or key > best_key:
+            best_key = key
             best = (deg, w, h)
     return BedFit(best[0], best[1], best[2], bed, margin)

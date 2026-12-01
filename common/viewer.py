@@ -75,9 +75,9 @@ def assign(name: str, reg: dict[str, int] | None = None) -> int:
     return reg[name]
 
 
-def ensure_viewer(port: int) -> None:
+def ensure_viewer(port: int) -> bool:
     if port_open(port):
-        return
+        return False
     py = viewer_python()
     if not Path(py).exists():
         raise ViewerError(f"viewer interpreter not found: {py} -- run ./setup.sh")
@@ -89,7 +89,7 @@ def ensure_viewer(port: int) -> None:
     )
     for _ in range(60):
         if port_open(port):
-            return
+            return True
         time.sleep(0.25)
     raise ViewerError(f"viewer on port {port} did not start; see exports/viewer_{port}.log")
 
@@ -99,12 +99,24 @@ def _orca_json(*args: str) -> dict:
     return json.loads(out.stdout)["result"] if out.returncode == 0 and out.stdout else {}
 
 
-def ensure_tab(port: int) -> str:
+def _has_client(port: int) -> bool:
+    """True if at least one TCP client has an established connection to `port`."""
+    try:
+        out = subprocess.run(
+            ["lsof", "-nP", f"-iTCP:{port}", "-sTCP:ESTABLISHED"],
+            capture_output=True, text=True, timeout=2.0,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return len(out.stdout.splitlines()) > 1
+
+
+def ensure_tab(port: int, reload: bool = False) -> str:
     """Show the viewer's tab: an Orca built-in tab (switched to, or created), else the default
     browser (once per viewer process; VIEW_REOPEN=1 reopens). Returns the URL.
 
-    A push to a viewer with no tab connected is lost, so a new tab gets a moment to
-    connect its websocket before the caller pushes."""
+    A push to a viewer with no tab connected is lost, so a newly created or reloaded tab
+    waits for its websocket client to connect before the caller pushes."""
     url = f"http://localhost:{port}/viewer"
     if not shutil.which("orca"):
         if os.environ.get("VIEW_REOPEN") is None and _seen(port):
@@ -117,9 +129,17 @@ def ensure_tab(port: int) -> str:
     tab = next((t for t in _orca_json("tab", "list").get("tabs", []) if t["url"] == url), None)
     if tab:
         _orca_json("tab", "switch", "--page", tab["browserPageId"])
-        return url
-    _orca_json("tab", "create", "--url", url)
-    time.sleep(2.0)
+        if reload:
+            _orca_json("goto", "--page", tab["browserPageId"], "--url", url)
+        elif _has_client(port):
+            return url
+    else:
+        _orca_json("tab", "create", "--url", url)
+    for _ in range(15):
+        if _has_client(port):
+            time.sleep(0.3)
+            return url
+        time.sleep(0.2)
     return url
 
 
@@ -140,15 +160,15 @@ def open_for(name: str) -> int | None:
         return int(os.environ["OCP_PORT"])
     if in_orca():
         port = assign(name)
-        ensure_viewer(port)
-        ensure_tab(port)
+        started = ensure_viewer(port)
+        ensure_tab(port, reload=started)
         return port
     if port_open(VSCODE_PORT):
         return VSCODE_PORT
     if Path(viewer_python()).exists():
         port = assign(name)
-        ensure_viewer(port)
-        ensure_tab(port)
+        started = ensure_viewer(port)
+        ensure_tab(port, reload=started)
         return port
     return None
 
