@@ -114,3 +114,22 @@ DISC_MAGNET: dict[str, MagnetSpec] = {
     "8x3": MagnetSpec(dia=8.0, thickness=3.0),
     "10x3": MagnetSpec(dia=10.0, thickness=3.0),
 }
+
+
+@dataclass(frozen=True)
+class SuctionCupSpec:
+    dia: float  # cup diameter on the glass
+    head_dia: float  # mushroom head on the stem
+    head_t: float  # head thickness
+    neck_dia: float  # stem between the cup and the head
+    neck_len: float  # free neck length: the most a keyhole lip can be
+    pressed: float  # glass to the base of the neck with the cup pressed flat (sets a part's gap to the glass)
+
+
+# Mushroom-head suction cups (the cheap clear PVC kind sold in packs), keyed by cup diameter. ASSUMED 2026-12-01
+# from typical listings -- they vary by seller: measure yours and correct the row. A part holds one by a keyhole:
+# the head goes through the round end and slides along a neck-wide slot, behind a lip no thicker than neck_len.
+SUCTION_CUP: dict[str, SuctionCupSpec] = {
+    "30": SuctionCupSpec(dia=30.0, head_dia=7.5, head_t=2.5, neck_dia=4.0, neck_len=2.5, pressed=4.0),
+    "40": SuctionCupSpec(dia=40.0, head_dia=9.0, head_t=3.0, neck_dia=5.0, neck_len=3.0, pressed=5.0),
+}
