@@ -9,19 +9,44 @@ description: Use whenever the user asks to design, make, model, or change a phys
 
 Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in bold.
 
-1. **Read every photo first.** The installed-state photo settles orientation
+1. **Read every photo first.** On a feature branch, check first whether `main`
+   already has newer `things/` measurements (`git log --oneline HEAD..main -- things/`).
+   Always inspect every photo in `things/photos/<thing>_*` rather than trusting
+   prose labels alone, and verify that sub-dimensions sum to the measured outer
+   envelope before sketching. The installed-state photo settles orientation
    (record it as `DOWN` in `layout.py`, so sketches and renders show it in use).
    Say what you can see and what you can't. **Open every product link or model
    name yourself** -- spec table, every gallery photo, the maker's datasheet --
-   before asking the user for a single dimension.
+   before asking the user for a single dimension. When newly delivered hardware
+   is measured later, record its photos and caliper readings in `things/` first,
+   then check whether the real numbers simplify or strengthen the part.
 2. **Ask before drawing.** Name the facts you need (what it holds, where it
    mounts, measurements, how it's used, materials, hardware) in one short
-   list. If the user says "assume the rest", assume -- and write every
-   assumed number into the sketch notes and the part header as ASSUMED.
+   list. Separate `ASSUMED` values into **mating/structural blockers** (mounting
+   rail or slat width, bolt spacing, clamping profile -- where a wrong guess
+   forces a full redesign) vs. **tunable clearances** (one-parameter tweaks). If
+   any mating blocker is still `ASSUMED` in `things/INVENTORY.md`, tell the user
+   which 2-3 caliper measurements prevent rework. If they still say "assume
+   the rest", assume -- write every assumed number into the sketch notes and
+   the part header as ASSUMED, and keep the first model simple and parametric
+   (skip ornate detailing and companion parts until real measurements or a
+   test-fit confirm the interface).
 3. **Sketch lettered candidates.** `./venv/bin/python scripts/new.py part <name>`
    creates `parts/<name>/layout.py`. Draw what exists, then each candidate
    layout as its own lettered schematic (A, B, C) at true scale, dimensions
-   with sources in `notes()`. Run it.
+   with sources in `notes()`, using the exact `common/sketch.py` roles
+   (`"existing"`, `"feature"`, `"part"`, `"cutout"`, `"hardware"`, `"carried"`,
+   `"guide"` -- never draw printed holes or drains in red `"hardware"`).
+   Before finalizing candidates, check:
+   - **Bed face:** keep large flat parts flush on `Z = 0` (never add small
+     underside lugs that float the whole base onto supports).
+   - **Drains:** for outdoor recessed pockets, verify every drain hole opens
+     into free air, not onto a solid mounting surface.
+   - **Material & stiffness:** for flexible unfilled filaments (PETG/ASA), check
+     unused Z headroom under carried objects for tapered ribs/arches ($h^3$
+     stiffness) or a continuous bottom shear web for twist resistance and bed
+     adhesion.
+   Run `layout.py`.
 4. **Look at the sketch yourself** (macOS: `qlmanage -t -s 1200 -o <dir> layout.svg`,
    then read the PNG). Fix overlapping labels and anything wrong. Open it for
    the user (in Orca: `orca tab create --url file://<abs path>/layout.svg`).
@@ -34,17 +59,27 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
    `common/hardware.py`, fits from `common/tolerances.py`, fit checks for
    anything that moves.
 8. **Show it:** finish with a plain run of the part script -- the model opens
-   in the viewer by itself (an Orca tab, VS Code, or the browser). Screenshot
-   it, compare with the photos, and render (`scripts/render.py <name>`) on a
-   first build.
+   in the viewer by itself (an Orca tab, VS Code, or the browser). Verify the
+   Orca viewer tab actually rendered the model (e.g., `orca screenshot --page
+   <id> --json`) rather than assuming a printed URL means the browser WebSocket
+   received it. Compare with the photos, and render (`scripts/render.py
+   <name>`) on a first build.
 9. **Report**: what was built, what the checks cover, every ASSUMED value,
    hardware to buy, what to print first to test (a short slice through a fitting
-   feature: `export_mesh(meshmod.test_piece(part, ...))`) -- and, if the user described
-   a new real object future parts will likely fit, offer to save it to
+   feature: `export_mesh(meshmod.test_piece(part, ...))`), concrete print
+   settings tuned for the chosen material (wall loops, fast 3D infill like
+   `Cubic` vs. slow `Gyroid`, bed adhesion / aux-fan notes for long parts, and
+   the exact Z-rotation angle whenever `bed_fit.angle_deg != 0` -- checking
+   `BED_DUAL_NOZZLE` too if defined in `common/printer.py`) -- and, if the user
+   described a new real object future parts will likely fit, offer to save it to
    `things/` (AGENTS.md), unless you already asked.
-   **Hand it to their slicer:** open the `.step` in the slicer `PROJECT.md` names (macOS:
-   `open -a "<Slicer>" <file>`) and show it in the file browser (`open -R <file>`), so they never
-   hunt for a path. Not named yet? Ask once and write it into `PROJECT.md`.
+   **Hand it to their slicer:** always ask the user first, naming the exact
+   file(s) to load. Once confirmed, open the `.step` in the slicer `PROJECT.md`
+   names, in a **new project/window** every time -- never imported into a
+   project they already have open (macOS: `open -n -a "<Slicer>" <file>`; plain
+   `open -a` adds it to the open project) -- and show it in the file browser
+   (`open -R <file>`), so they never hunt for a path. Not named yet? Ask once
+   and write it into `PROJECT.md`.
 
 A new mechanism halfway through (a different joint, a lock, a way to fold)
 goes back to step 3 with lettered options for it.

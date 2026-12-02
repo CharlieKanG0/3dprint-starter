@@ -56,10 +56,10 @@ def main() -> int:
     part = args[0]
     port = assign(part, reg)
     try:
-        ensure_viewer(port)
+        started = ensure_viewer(port)
     except ViewerError as e:
         sys.exit(str(e))
-    ensure_tab(port)
+    ensure_tab(port, reload=started)
     return push(part, port)
 
 

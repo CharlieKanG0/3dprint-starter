@@ -110,6 +110,7 @@ asm.add("mount right", mount, mirror=Plane.YZ, at=(150, 0, 0), group="mounts")
 asm.check_overlaps()                          # every pair, true solid-boolean volumes
 asm.assert_each_touches("mounts", "rail")
 asm.assert_gap("handle", "mounts", 0.1, 1.0)
+asm.assert_in_slots("bolts", "rail", lines=[-10, 10], play=0.2, axis="Y")  # each bolt in a slot
 asm.finish()                                  # viewer / glTF in render mode / no-op in check mode
 ```
 
@@ -118,6 +119,9 @@ asm.finish()                                  # viewer / glTF in render mode / n
   never a stale committed `.step`, and a sweep moves every part that reads the
   swept parameter.
 - Selectors in checks are a group name or an `fnmatch` glob on instance names.
+- `assert_in_slots` checks bolts, pins or keys that ride in a slot: each one on a slot
+  centreline (within its play), plus a positive control that the same parts moved a little
+  sideways would hit a slot wall -- so a rail drawn as a plain box can't pass by accident.
 - Same tools as parts: `view.py <name>`, `render.py <name>`,
   `build_all.py <name>`. `build_all.py --staged` re-checks every assembly
   whenever any part changes. Nothing is written next to the script.
