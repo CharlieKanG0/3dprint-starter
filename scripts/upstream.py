@@ -289,14 +289,34 @@ def cmd_pull() -> int:
     return out.returncode
 
 
-def _replay(c: str, wt: Path) -> bool:
+def _replay(c: str, wt: Path, up: str = "", later_files: set[str] | None = None) -> bool:
     """Apply commit `c` in the temp worktree `wt`, keeping only its framework files.
     Returns False if nothing of it is left to publish."""
     run = lambda *a, **k: subprocess.run(["git", *a], cwd=wt, capture_output=True, text=True, **k)  # noqa: E731
     if classify(c) == "framework":
         r = run("cherry-pick", c)
         if r.returncode != 0:
-            run("cherry-pick", "--abort")
+            # Two parallel local branches can conflict with each other when cherry-picked in order
+            # even though `main` already merged them cleanly. If the starter hasn't changed the
+            # conflicted framework files and no later queued commit touches them, take `main`'s
+            # resolved version so the PR matches `main`.
+            unmerged = [f for f in run("diff", "--name-only", "--diff-filter=U").stdout.splitlines() if f]
+            later = later_files or set()
+            can_resolve = bool(unmerged) and bool(up) and all(
+                is_framework(f)
+                and f not in later
+                and not git("rev-list", f"{main_branch()}..{up}/main", "--", f)
+                for f in unmerged
+            )
+            if can_resolve:
+                for f in unmerged:
+                    run("checkout", main_branch(), "--", f)
+                r = subprocess.run(
+                    ["git", "-c", "core.hooksPath=/dev/null", "commit", "-q", "--no-edit"],
+                    cwd=wt, capture_output=True, text=True,
+                )
+            else:
+                run("cherry-pick", "--abort")
     else:  # mixed: a patch of only its framework files -- your files are never applied at all
         fw = [f for f in files_of(c) if is_framework(f)]
         patch = git("diff", "--binary", f"{c}^", c, "--", *fw) + "\n"
@@ -332,8 +352,9 @@ def cmd_push() -> int:
         wt = Path(tmp) / "starter"
         git("worktree", "add", "-q", "--detach", str(wt), f"{up}/main")
         try:
-            for c in todo:
-                if _replay(c, wt):
+            for i, c in enumerate(todo):
+                later_files = {f for nxt in todo[i + 1:] for f in files_of(nxt)}
+                if _replay(c, wt, up=up, later_files=later_files):
                     published.append(c)
                     # remember what the copy looks like: its diff has the starter's context, not yours,
                     # so once merged it is recognised by this note rather than by your commit's own diff
