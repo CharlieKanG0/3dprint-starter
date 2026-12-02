@@ -89,7 +89,10 @@ class Sketch:
         for _ in range(self.turn):  # undo the turn: rotate clockwise
             x, y = y, -x
         name = self.axes[0] if x else self.axes[1]
-        return ("+" if (x or y) > 0 else "-") + name
+        positive = (x or y) > 0
+        if name.startswith("-"):  # a view seen from the other side: axes=("-X", "Z") draws +X to the left
+            name, positive = name[1:], not positive
+        return ("+" if positive else "-") + name
 
     def _use(self, role: str) -> tuple[str, float]:
         if role not in ROLES:
