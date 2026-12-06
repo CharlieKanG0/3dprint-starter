@@ -99,24 +99,37 @@ def _orca_json(*args: str) -> dict:
     return json.loads(out.stdout)["result"] if out.returncode == 0 and out.stdout else {}
 
 
-def _has_client(port: int) -> bool:
-    """True if at least one TCP client has an established connection to `port`."""
+def _client_endpoints(port: int) -> set[str]:
+    """Remote `host:port` endpoints currently connected to the viewer on `port`."""
     try:
         out = subprocess.run(
             ["lsof", "-nP", f"-iTCP:{port}", "-sTCP:ESTABLISHED"],
             capture_output=True, text=True, timeout=2.0,
         )
     except (OSError, subprocess.SubprocessError):
-        return False
-    return len(out.stdout.splitlines()) > 1
+        return set()
+    marker = f":{port}->"
+    endpoints: set[str] = set()
+    for line in out.stdout.splitlines()[1:]:
+        idx = line.find(marker)
+        if idx != -1:
+            endpoints.add(line[idx + len(marker):].split()[0])
+    return endpoints
+
+
+def _has_client(port: int) -> bool:
+    """True if at least one TCP client has an established connection to `port`."""
+    return bool(_client_endpoints(port))
 
 
 def ensure_tab(port: int, reload: bool = False) -> str:
     """Show the viewer's tab: an Orca built-in tab (switched to, or created), else the default
     browser (once per viewer process; VIEW_REOPEN=1 reopens). Returns the URL.
 
-    A push to a viewer with no tab connected is lost, so a newly created or reloaded tab
-    waits for its websocket client to connect before the caller pushes."""
+    A push to a viewer with no tab connected is lost, and duplicate tabs for the same port can
+    steal ocp_viewer's active WebSocket handle. In Orca, duplicate tabs for `url` are closed and
+    a newly created, unloaded, disconnected, or deduplicated tab is reloaded and waited on until
+    a fresh client socket connects before the caller pushes."""
     url = f"http://localhost:{port}/viewer"
     if not shutil.which("orca"):
         if os.environ.get("VIEW_REOPEN") is None and _seen(port):
@@ -126,20 +139,37 @@ def ensure_tab(port: int, reload: bool = False) -> str:
         webbrowser.open(url)
         time.sleep(3.0)
         return url
-    tab = next((t for t in _orca_json("tab", "list").get("tabs", []) if t["url"] == url), None)
+    matches = [t for t in _orca_json("tab", "list").get("tabs", []) if t.get("url") == url]
+    deduped = False
+    if len(matches) > 1:
+        tab = next((t for t in matches if t.get("active")), matches[0])
+        for dup in matches:
+            if dup["browserPageId"] != tab["browserPageId"]:
+                _orca_json("tab", "close", "--page", dup["browserPageId"])
+        deduped = True
+    else:
+        tab = matches[0] if matches else None
+
+    before = _client_endpoints(port)
     if tab:
-        _orca_json("tab", "switch", "--page", tab["browserPageId"])
-        if reload:
-            _orca_json("goto", "--page", tab["browserPageId"], "--url", url)
-        elif _has_client(port):
+        page_id = tab["browserPageId"]
+        _orca_json("tab", "switch", "--page", page_id)
+        need_reload = reload or deduped or not tab.get("loaded", True) or not before
+        if not need_reload:
             return url
+        if not _orca_json("reload", "--page", page_id):
+            _orca_json("goto", "--page", page_id, "--url", url)
     else:
         _orca_json("tab", "create", "--url", url)
-    for _ in range(15):
-        if _has_client(port):
-            time.sleep(0.3)
+
+    for _ in range(25):
+        now = _client_endpoints(port)
+        if now - before:
+            time.sleep(0.5)
             return url
         time.sleep(0.2)
+    if _has_client(port):
+        time.sleep(0.5)
     return url
 
 

@@ -60,9 +60,12 @@ Each session, one viewer and tab per part (several parts side by side):
 `exports/viewers.json`), opens the tab in your default browser (or, if the
 `orca` CLI is installed, an Orca tab) *before* pushing (a push to a viewer with no
 tab connected is lost), and runs the script with `PART_NO_EXPORT=1` so no `.step`
-is rewritten. Re-running it updates that part's tab in place (closed the tab? re-run with
-`VIEW_REOPEN=1`). One viewer shows
-one scene at a time; to see several parts together in one frame, write an
+is rewritten. In Orca, duplicate tabs for the same port are closed and unloaded or
+disconnected tabs are reloaded automatically before pushing (avoid refreshing or
+opening a second tab to the same URL manually — the viewer only pushes to the live
+tab and doesn't replay the last scene to a newly opened tab). Re-running it updates
+that part's tab in place (closed the tab? re-run with `VIEW_REOPEN=1`). One viewer
+shows one scene at a time; to see several parts together in one frame, write an
 assembly (below) and `view.py` it like a part.
 
 Manual equivalent, for a single viewer:
@@ -90,7 +93,8 @@ needed; read the PNGs to check the shape against reference photos. A part with
 several variants gets one set of views per exported STEP; an assembly renders as
 one coloured scene with its reference geometry see-through (it exports glTF,
 which carries colour and alpha -- F3D ignores STEP colours; its axis widget then
-labels the up axis Y). `PARAM_<NAME>=x` overrides pass through. The committed
+labels the up axis Y). `--sheet` also writes `exports/<step>_views.svg`: the views side by
+side, labelled, in one file to open or send. `PARAM_<NAME>=x` overrides pass through. The committed
 `.step` is never touched. Use the OCP viewer above for interactive orbit and sections.
 
 ## Assemblies: several parts in one scene

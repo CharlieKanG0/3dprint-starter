@@ -15,6 +15,7 @@ as "wait", not failed: it refuses to build by design, and that must not block a 
 A part whose layout.py sets OPEN (what it is waiting on) has that printed beside its result.
 """
 
+import ast
 import os
 import re
 import subprocess
@@ -38,25 +39,100 @@ def discover(names: list[str]) -> list[Path]:
     return scripts
 
 
-# A staged change under any of these can affect every part, so it checks them all.
-SHARED = ("common/", "things/", "scripts/", "requirements.txt", ".githooks/")
+# Infrastructure changes that can affect every part/assembly unconditionally.
+REBUILD_ALL = ("scripts/", "requirements.txt", ".githooks/")
 
 
-def staged_parts() -> list[str]:
-    """Names to check for the current commit: everything if shared code changed;
-    otherwise the parts and assemblies with staged files, plus every assembly
-    whenever any part changed (assemblies are built from parts). Empty = nothing to check."""
-    out = subprocess.run(
-        ["git", "diff", "--cached", "--name-only"], cwd=ROOT, capture_output=True, text=True, check=True
-    ).stdout.split()
-    if any(f.startswith(SHARED) for f in out):
-        return [s.stem for s in discover([])]
-    touched = {f.split("/")[1] for f in out if f.startswith(("parts/", "assemblies/")) and f.count("/") >= 2}
-    part_changed = any(f.startswith("parts/") for f in out)
-    return [
-        s.stem for s in discover([])
-        if s.stem in touched or (part_changed and kind_of(s) == "assemblies")
+def _module_name(rel_path: str) -> str | None:
+    """`common/foo.py` -> `common.foo`, `things/bar.py` -> `things.bar`; None for non-modules."""
+    p = Path(rel_path)
+    if p.suffix != ".py" or p.stem == "__init__" or len(p.parts) != 2 or p.parts[0] not in ("common", "things"):
+        return None
+    return f"{p.parts[0]}.{p.stem}"
+
+
+def _imported_modules(path: Path) -> set[str]:
+    """All `common.*` / `things.*` module names imported anywhere in `path` (including inside functions)."""
+    tree = ast.parse(path.read_text())
+    rel = path.relative_to(ROOT)
+    pkg = ".".join(rel.parts[:-1])
+    mods: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                mods.add(alias.name)
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            if node.level:
+                parts = pkg.split(".")[: max(0, len(pkg.split(".")) - (node.level - 1))]
+                base = ".".join([*parts, *([base] if base else [])])
+            if base:
+                mods.add(base)
+                for alias in node.names:
+                    if alias.name != "*":
+                        mods.add(f"{base}.{alias.name}")
+    return mods
+
+
+def _affected_by_modules(changed_mods: set[str]) -> set[str]:
+    """Parts and assemblies that transitively import any module in `changed_mods`."""
+    dirty = set(changed_mods)
+    lib_files = [
+        p for folder in ("common", "things") for p in (ROOT / folder).glob("*.py") if p.stem != "__init__"
     ]
+    changed = True
+    while changed:
+        changed = False
+        for p in lib_files:
+            mod = f"{p.parent.name}.{p.stem}"
+            if mod not in dirty and (_imported_modules(p) & dirty):
+                dirty.add(mod)
+                changed = True
+    return {s.stem for s in discover([]) if _imported_modules(s) & dirty}
+
+
+def _loaded_parts(script: Path) -> set[str]:
+    return set(re.findall(r'\b(?:part|load_part)\(\s*["\']([A-Za-z0-9_]+)["\']', script.read_text()))
+
+
+def staged_parts(files: list[str] | None = None) -> list[str]:
+    """Names to check for the current commit: follows the import graph for `common/*.py` and
+    `things/*.py` so leaf modules only rebuild parts that use them (and their assemblies), while
+    infrastructure changes rebuild everything. Empty = nothing to check."""
+    if files is None:
+        files = subprocess.run(
+            ["git", "diff", "--cached", "--name-only"], cwd=ROOT, capture_output=True, text=True, check=True
+        ).stdout.split()
+    all_scripts_list = discover([])
+    all_names = [s.stem for s in all_scripts_list]
+
+    if any(f.startswith(REBUILD_ALL) for f in files):
+        return all_names
+
+    changed_mods: set[str] = set()
+    for f in files:
+        if f.startswith("common/"):
+            mod = _module_name(f)
+            if mod is None:
+                return all_names
+            changed_mods.add(mod)
+        elif f.startswith("things/") and f.endswith(".py"):
+            mod = _module_name(f)
+            if mod is None:
+                return all_names
+            changed_mods.add(mod)
+
+    try:
+        affected = _affected_by_modules(changed_mods) if changed_mods else set()
+    except SyntaxError:
+        return all_names
+
+    affected |= {f.split("/")[1] for f in files if f.startswith(("parts/", "assemblies/")) and f.count("/") >= 2}
+    affected_parts = {s.stem for s in all_scripts_list if kind_of(s) == "parts" and s.stem in affected}
+    for s in all_scripts_list:
+        if kind_of(s) == "assemblies" and (_loaded_parts(s) & affected_parts):
+            affected.add(s.stem)
+    return [s.stem for s in all_scripts_list if s.stem in affected]
 
 
 def _pending_dep(script: Path) -> str | None:
