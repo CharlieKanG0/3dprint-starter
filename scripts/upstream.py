@@ -289,6 +289,16 @@ def cmd_pull() -> int:
     return out.returncode
 
 
+def _symlink_target(ref: str, path: str) -> str | None:
+    """If `path` is a git symlink (mode 120000) at `ref`, return its resolved relative path."""
+    entry = git("ls-tree", ref, "--", path, check=False)
+    if entry.startswith("120000 "):
+        target = git("show", f"{ref}:{path}", check=False).strip()
+        if target:
+            return str((Path(path).parent / target).as_posix()).lstrip("./")
+    return None
+
+
 def _replay(c: str, wt: Path, up: str = "", later_files: set[str] | None = None) -> bool:
     """Apply commit `c` in the temp worktree `wt`, keeping only its framework files.
     Returns False if nothing of it is left to publish."""
@@ -297,20 +307,42 @@ def _replay(c: str, wt: Path, up: str = "", later_files: set[str] | None = None)
         r = run("cherry-pick", c)
         if r.returncode != 0:
             # Two parallel local branches can conflict with each other when cherry-picked in order
-            # even though `main` already merged them cleanly. If the starter hasn't changed the
-            # conflicted framework files and no later queued commit touches them, take `main`'s
-            # resolved version so the PR matches `main`.
+            # even though `main` already merged them cleanly -- or an older branch may patch a file
+            # that later became a symlink to its renamed successor (e.g. CLAUDE.md -> AGENTS.md).
             unmerged = [f for f in run("diff", "--name-only", "--diff-filter=U").stdout.splitlines() if f]
             later = later_files or set()
-            can_resolve = bool(unmerged) and bool(up) and all(
-                is_framework(f)
-                and f not in later
-                and not git("rev-list", f"{main_branch()}..{up}/main", "--", f)
-                for f in unmerged
-            )
-            if can_resolve:
-                for f in unmerged:
+            resolved = bool(unmerged) and bool(up)
+            for f in unmerged:
+                if not resolved:
+                    break
+                if "~" in f and is_framework(f.split("~", 1)[0]):
+                    run("rm", "-f", "--", f)
+                    (wt / f).unlink(missing_ok=True)
+                    continue
+                target = _symlink_target(main_branch(), f)
+                if target and is_framework(f) and is_framework(target):
                     run("checkout", main_branch(), "--", f)
+                    for stray in (wt / Path(f).parent).glob(f"{Path(f).name}~*"):
+                        run("rm", "-f", "--", str(stray.relative_to(wt)))
+                        stray.unlink(missing_ok=True)
+                    patch = git("diff", f"{c}^", c, "--", f)
+                    rewritten = (
+                        patch.replace(f"diff --git a/{f} b/{f}", f"diff --git a/{target} b/{target}", 1)
+                        .replace(f"--- a/{f}\n", f"--- a/{target}\n", 1)
+                        .replace(f"+++ b/{f}\n", f"+++ b/{target}\n", 1)
+                        + "\n"
+                    )
+                    if run("apply", "--index", "--3way", "-", input=rewritten).returncode != 0:
+                        resolved = False
+                elif (
+                    is_framework(f)
+                    and f not in later
+                    and not git("rev-list", f"{main_branch()}..{up}/main", "--", f)
+                ):
+                    run("checkout", main_branch(), "--", f)
+                else:
+                    resolved = False
+            if resolved:
                 r = subprocess.run(
                     ["git", "-c", "core.hooksPath=/dev/null", "commit", "-q", "--no-edit"],
                     cwd=wt, capture_output=True, text=True,
