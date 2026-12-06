@@ -55,24 +55,33 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
 6. **Record it:** set `CONFIRMED = "<letter> + <corrections> -- user, <date>"`
    in `layout.py`. Never before they answer.
 7. **Model it** from `parts/templates/part_template.py` (already copied by
-   `new.py`): every dimension a named parameter, hardware from
+   `new.py`): every dimension a named parameter, ISO hardware from
    `common/hardware.py`, fits from `common/tolerances.py`, fit checks for
-   anything that moves.
+   anything that moves, and `common/strength.py` load checks (along vs. across
+   print layers) for any load-bearing part. When a part uses reusable
+   store-bought hardware (clamping knobs, locking pins, latches, straps), save
+   it once in `things/<name>.py` with a `build_*()` clearance solid rather than
+   duplicating its dimensions across parts and assemblies.
 8. **Show it:** finish with a plain run of the part script -- the model opens
    in the viewer by itself (an Orca tab, VS Code, or the browser). Verify the
-   Orca viewer tab actually rendered the model (e.g., `orca screenshot --page
-   <id> --json`) rather than assuming a printed URL means the browser WebSocket
-   received it. Compare with the photos, and render (`scripts/render.py
-   <name>`) on a first build.
+   **active** Orca viewer tab actually rendered the model (`orca screenshot
+   --json`, without a stale `--page` ID) rather than assuming a printed URL
+   means the browser WebSocket received it, and avoid putting clickable
+   `http://localhost:<port>/viewer` links in chat replies (opening a fresh tab
+   shows only the blank default logo). Compare with the photos, and render
+   (`scripts/render.py <name>`) on a first build.
 9. **Report**: what was built, what the checks cover, every ASSUMED value,
    hardware to buy, what to print first to test (a short slice through a fitting
    feature: `export_mesh(meshmod.test_piece(part, ...))`), concrete print
    settings tuned for the chosen material (wall loops, fast 3D infill like
-   `Cubic` vs. slow `Gyroid`, bed adhesion / aux-fan notes for long parts, and
-   the exact Z-rotation angle whenever `bed_fit.angle_deg != 0` -- checking
-   `BED_DUAL_NOZZLE` too if defined in `common/printer.py`) -- and, if the user
-   described a new real object future parts will likely fit, offer to save it to
-   `things/` (AGENTS.md), unless you already asked.
+   `Cubic` vs. slow `Gyroid`, bed adhesion / aux-fan notes for long parts, the
+   exact Z-rotation angle whenever `bed_fit.angle_deg != 0` -- checking
+   `BED_DUAL_NOZZLE` too if defined in `common/printer.py`, and if the part has
+   shallow `<= 1 mm` vertical-wall debossing, note upfront that the slicer may
+   flag a harmless "floating cantilever / enable supports" alert so the user
+   leaves Supports OFF) -- and, if the user described a new real object future
+   parts will likely fit, offer to save it to `things/` (AGENTS.md), unless you
+   already asked.
    **Hand it to their slicer:** always ask the user first, naming the exact
    file(s) to load. Once confirmed, open the `.step` in the slicer `PROJECT.md`
    names, in a **new project/window** every time -- never imported into a

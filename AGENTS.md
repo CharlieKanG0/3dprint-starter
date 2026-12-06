@@ -201,8 +201,9 @@ separate venv.
 - Viewer (VS Code panel or a browser tab): `docs/viewer.md`.
 - `./venv/bin/python scripts/build_all.py` rebuilds every part and assembly
   headless and fails on a broken assertion. `.githooks/pre-commit` runs it with `--staged`:
-  only the parts a commit touches, or every part if `common/` or `scripts/`
-  changed (`./setup.sh` enables it).
+  only the parts a commit touches, following the import graph for `common/*.py`
+  and `things/*.py` (leaf modules only rebuild parts that import them;
+  infrastructure changes rebuild everything; `./setup.sh` enables it).
 - Several parts together (a bracket on its rail, a box and its lid): write an assembly, `assemblies/<name>/<name>.py` from
   `assemblies/templates/assembly_template.py` (`common/assembly.py`). It
   places the parts with reference geometry and asserts overlaps, contact and
@@ -246,6 +247,12 @@ separate venv.
   on any part with a flat base against the print bed — it breaks the sharp
   corner that catches and lifts during printing, especially relevant for
   ASA/ASA-CF given their higher warp tendency vs. PETG.
+- **Engraving on gently curved walls: cut from a flat backstop plane, not a
+  B-spline `offset()` core.** Subtracting a curved B-spline offset core from
+  extruded font glyphs or multi-stroke logos can produce a solid that passes
+  in-memory checks but drops solids on STEP re-import. Extrude the 2D graphic
+  outward from a clean flat chord/secant plane positioned one deboss depth
+  behind the wall for uniform depth and valid planar pocket floors.
 - **Insert and counterbore dimensions are starting points, not
   guarantees.** Heat-set insert hole sizing varies meaningfully by brand and
   length; confirm against the actual insert's datasheet before cutting a
@@ -269,6 +276,10 @@ part's script.
   verified slip fit, test-print the hole and adjust via
   `common/tolerances.py`'s `FIT` table rather than hardcoding a one-off
   compensation in the part.
+- Vertical-wall engraving / text: keep horizontal strokes level (`0°`) —
+  shallow angles (`< 15°`) stair-step harshly at 0.2 mm layer heights — and
+  use stroke widths ≥ 1.0–1.2 mm (≥ 2.5× nozzle width) at 0.6–0.8 mm depth so
+  lines print crisp and support-free.
 - ASA-CF and PETG-CF are both more brittle and more dimensionally stable
   than their unfilled counterparts — prefer them for parts that need flat,
   accurate mating faces (brackets, clamp bases); prefer unfilled ASA/PETG
