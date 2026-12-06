@@ -29,6 +29,9 @@ from pathlib import Path
 from build123d import export_step
 
 
+_LAST_SHOW_OK = False
+
+
 def check_mode() -> bool:
     return bool(os.environ.get("PART_CHECK"))
 
@@ -88,6 +91,8 @@ def show_part(*objects, name: str | None = None, **kwargs) -> None:
     `name` picks the viewer/tab (default: the running script's name). The camera is
     reset on every push so a changed model is never shown through a stale zoom; pass
     reset_camera=Camera.KEEP to keep it."""
+    global _LAST_SHOW_OK
+    _LAST_SHOW_OK = False
     if check_mode() or os.environ.get("PART_RENDER"):
         return
     from common import viewer
@@ -103,7 +108,40 @@ def show_part(*objects, name: str | None = None, **kwargs) -> None:
         return
     from ocp_vscode import Camera, set_port, show
 
+    if "names" in kwargs and kwargs["names"] is not None:
+        # `/` in an ocp_vscode display name splits it into a nested tree group and breaks path lookup.
+        kwargs["names"] = [str(n).replace("/", " - ") for n in kwargs["names"]]
     set_port(port)
     kwargs.setdefault("reset_camera", Camera.RESET)
     show(*objects, **kwargs)
+    _LAST_SHOW_OK = True
     print(f"show_part: {name} -> http://localhost:{port}/viewer")
+
+
+def animate_part(
+    tracks: list[tuple[str, str, list[float], list]],
+    speed: float = 1.0,
+) -> None:
+    """Attach live Three.js keyframe motion tracks to the preceding `show_part` call.
+
+    Each track is `(object_name, action, times, values)` where:
+      - `object_name` matches a `names=[...]` entry from `show_part` (or a full `/Group/...` path).
+      - `action` is `"tx"`, `"ty"`, `"tz"`, `"t"`, `"rx"`, `"ry"`, `"rz"`, or `"q"`.
+      - `times` is a monotonic list of seconds; `values` has the same length (mm or deg).
+
+    Plays natively inside the OCP viewer with a Play/Pause button and timeline scrubber.
+    No-op in check/render mode or when the preceding `show_part` had no active viewer.
+    """
+    if check_mode() or os.environ.get("PART_RENDER") or not tracks or not _LAST_SHOW_OK:
+        return
+    from ocp_vscode import Animation
+
+    anim = Animation()
+    by_leaf = {p.rsplit("/", 1)[-1]: p for p in anim.paths}
+    for obj_name, action, times, values in tracks:
+        clean = str(obj_name).replace("/", " - ") if not str(obj_name).startswith("/") else str(obj_name)
+        path = clean if clean in anim.paths else by_leaf.get(clean)
+        if path is None:
+            raise ValueError(f"animate_part: unknown viewer path {obj_name!r}; available: {anim.paths}")
+        anim.add_track(path, action, times, values)
+    anim.animate(speed=speed)

@@ -51,9 +51,10 @@ step, including setting up your agent and printing your first part.
 3. **The agent sketches options**, labelled A, B, C, and recommends one. You
    reply with a letter, plus any changes ("B, but make the arm longer").
    Nothing gets modelled until you've picked.
-4. **The agent builds the 3D model.** It opens in a viewer you can spin and
-   zoom. Behind the scenes it checks the part is solid, fits your printer's
-   bed, and that moving pieces don't collide.
+4. **The agent builds the 3D model.** It opens in a viewer you can spin,
+   zoom, and (for moving parts) play as an interactive 3D motion animation.
+   Behind the scenes it checks the part is solid, fits your printer's bed, and
+   that moving pieces don't collide.
 5. **You print it,** starting with the small critical piece to test the fit.
 6. **Tell the agent how it fit** ("the clip is about 1 mm loose"). It adjusts
    the design, and remembers the correction for your future parts.

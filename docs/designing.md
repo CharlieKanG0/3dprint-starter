@@ -67,6 +67,8 @@ The model opens in a viewer (an Orca tab, VS Code, or your browser):
 - **Drag** to spin, **scroll** to zoom. Press **5** for an angled view and **r** to fit it to the window.
 - The list on the left shows each piece. Click the eye icon to hide one and
   see inside.
+- For designs with moving pieces, use the **Play / Pause** button and timeline
+  slider at the bottom of the viewer to watch how parts slide, fold, or lock.
 - Look for anything that doesn't match the real world: a knob that would hit
   the wall, a hole facing the wrong way, a part that looks too thin.
 

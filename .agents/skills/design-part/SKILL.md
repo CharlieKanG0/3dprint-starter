@@ -10,7 +10,8 @@ description: Use whenever the user asks to design, make, model, or change a phys
 Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in bold.
 
 1. **Read every photo first.** On a feature branch, check first whether `main`
-   already has newer `things/` measurements (`git log --oneline HEAD..main -- things/`).
+   or `origin/main` already has newer `things/` measurements (`git fetch origin`
+   when offline/stale, then `git log --oneline HEAD..origin/main -- things/`).
    Always inspect every photo in `things/photos/<thing>_*` rather than trusting
    prose labels alone, and verify that sub-dimensions sum to the measured outer
    envelope before sketching. The installed-state photo settles orientation
@@ -56,20 +57,32 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
    in `layout.py`. Never before they answer.
 7. **Model it** from `parts/templates/part_template.py` (already copied by
    `new.py`): every dimension a named parameter, ISO hardware from
-   `common/hardware.py`, fits from `common/tolerances.py`, fit checks for
-   anything that moves, and `common/strength.py` load checks (along vs. across
-   print layers) for any load-bearing part. When a part uses reusable
-   store-bought hardware (clamping knobs, locking pins, latches, straps), save
-   it once in `things/<name>.py` with a `build_*()` clearance solid rather than
-   duplicating its dimensions across parts and assemblies.
+   `common/hardware.py`, fits from `common/tolerances.py`, winding-safe profile
+   extrusions (`extrude_x` / `extrude_y` / `extrude_z`) from `common/shapes.py`,
+   fit checks for anything that moves, and `common/strength.py` load checks
+   (along vs. across print layers) for any load-bearing part. Before exporting:
+   - **Print-direction audit:** check every side-protruding sub-feature (bayonet
+     ears, hooks, latches, pawls) in bed orientation so it lies flush on `Z = 0`
+     or transitions at `<= 45°`, and assert minimum `Z ≈ 0` bed contact area on
+     small flat-printed parts so floating sub-features never slip past `min.Z == 0`.
+   - **Vibration retention:** for vehicle/outdoor quick-release pins and latches,
+     check vibration retention (snap-click detent, hard stop, or keeper) alongside
+     static load strength, and assert a positive mid-travel detent overlap plus
+     hard-stop collision beyond travel limits.
+   When a part uses reusable store-bought hardware (clamping knobs, locking pins,
+   latches, straps), save it once in `things/<name>.py` with a `build_*()`
+   clearance solid rather than duplicating its dimensions across parts and assemblies.
 8. **Show it:** finish with a plain run of the part script -- the model opens
-   in the viewer by itself (an Orca tab, VS Code, or the browser). Verify the
-   **active** Orca viewer tab actually rendered the model (`orca screenshot
-   --json`, without a stale `--page` ID) rather than assuming a printed URL
-   means the browser WebSocket received it, and avoid putting clickable
-   `http://localhost:<port>/viewer` links in chat replies (opening a fresh tab
-   shows only the blank default logo). Compare with the photos, and render
-   (`scripts/render.py <name>`) on a first build.
+   in the viewer by itself (an Orca tab, VS Code, or the browser). When a design
+   has **multiple moving parts**, attach live keyframe tracks via `animate_part(...)`
+   (`common/output.py`, backed by `ocp_vscode.Animation`) so the user can play
+   and scrub the assembly motion right inside the 3D viewer at zero extra token
+   cost. Verify the **active** Orca viewer tab actually rendered the model
+   (`orca screenshot --json`, without a stale `--page` ID) rather than assuming
+   a printed URL means the browser WebSocket received it, and avoid putting
+   clickable `http://localhost:<port>/viewer` links in chat replies (opening a
+   fresh tab shows only the blank default logo). Compare with the photos, and
+   render (`scripts/render.py <name>`) on a first build.
 9. **Report**: what was built, what the checks cover, every ASSUMED value,
    hardware to buy, what to print first to test (a short slice through a fitting
    feature: `export_mesh(meshmod.test_piece(part, ...))`), concrete print

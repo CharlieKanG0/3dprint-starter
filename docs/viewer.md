@@ -84,6 +84,28 @@ started first owns 3939, and `lsof -iTCP:3939 -sTCP:LISTEN` shows who.
 The viewer keeps its previous camera. In the tab: `5` iso, `8` top, `1` front,
 `r` fit the model to the window. `t` toggles transparent faces.
 
+### Motion animations (multi-part mechanisms)
+
+For designs with moving pieces (sliders, hinges, bayonet pins, latches), call
+`animate_part(tracks, speed=1.0)` from `common/output.py` right after `show_part(...)`:
+
+```python
+show_part(rail, cradle, pin, names=["rail", "cradle", "pin"])
+animate_part([
+    ("cradle", "tz", [0, 1, 2, 3], [0, 3, 3, 0]),    # lift 3 mm, drop back onto teeth
+    ("cradle", "ty", [0, 1, 2, 3], [0, 0, 18, 18]),  # slide 18 mm while lifted
+    ("pin",    "tz", [3, 4],       [20, 0]),         # drop pin in
+    ("pin",    "rz", [4, 5],       [0, 90]),         # twist 90 deg to lock
+], speed=1.0)
+```
+
+Each track is `(object_name, action, times, values)` with `action` in
+`"tx"`, `"ty"`, `"tz"`, `"t"`, `"rx"`, `"ry"`, `"rz"`, `"q"`. The OCP viewer
+adds a **Play / Pause** button and timeline slider at the bottom of the 3D view
+so you can watch and scrub the motion live in-browser. `animate_part` is a no-op
+in `PART_CHECK` and `PART_RENDER` modes. (`/` in `show_part(..., names=[...])`
+labels is sanitized to ` - ` automatically so flat tree paths always resolve.)
+
 ## Rendering for the agent (F3D)
 
 `./venv/bin/python scripts/render.py <name>` runs a part or assembly headless
