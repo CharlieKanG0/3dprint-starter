@@ -75,6 +75,12 @@ The model opens in a viewer (an Orca tab, VS Code, or your browser):
 Say what you see in plain words: *"the knob is on the wrong side"*, *"can the
 arm be thicker?"*
 
+**Designed in another CAD app?** A model made elsewhere (SolidCraft, Fusion,
+Onshape) can still get these checks. Export one STEP per printed piece in its
+assembled position, plus one 3MF per piece laid on its print face. The agent
+then writes an assembly that loads those files next to the things they fit,
+and checks every joint position and load (`common/external.py`).
+
 ## Printing and testing the fit
 
 - **Print the critical piece first,** the one that has to fit something

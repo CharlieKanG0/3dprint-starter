@@ -210,6 +210,11 @@ separate venv.
   clearances; `view.py`, `render.py` and `build_all.py` take its name like a
   part's. Add one as soon as a part has to fit something else -- see
   `docs/viewer.md`; `common/assembly.py`'s docstring has a complete example.
+- A design made in another CAD app (SolidCraft, Fusion...) arrives as files, not a script: one STEP
+  per printed piece in assembled position, one 3MF per piece laid on its print face. Check it with an
+  assembly that loads them via `common/external.py` (`load_step`, `check_print_file`,
+  `rotate_about` for joint positions, `assert_click_mesh` for toothed joints) against `things/`;
+  change the design in that app and re-export, never patch the files here.
 - `PARAM_<NAME>=x ./venv/bin/python parts/<name>/<name>.py` sweeps a
   parameter declared with `param()` (`common/params.py`); sweeps never
   overwrite the `.step`.

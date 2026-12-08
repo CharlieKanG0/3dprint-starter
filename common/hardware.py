@@ -84,6 +84,8 @@ HEX_HEAD: dict[str, HexNutSpec] = {
     "M6": HexNutSpec(across_flats=10.0, thickness=4.0),
     "M8": HexNutSpec(across_flats=13.0, thickness=5.3),
     "M10": HexNutSpec(across_flats=16.0, thickness=6.4),
+    # ASME B18.2.1 hex cap screw, 1/4"-20 UNC (the camera / tripod thread): 7/16" A/F, 5/32" head.
+    "1/4-20": HexNutSpec(across_flats=11.11, thickness=3.97),
 }
 
 
