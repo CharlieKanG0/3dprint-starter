@@ -56,7 +56,10 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
 6. **Record it:** set `CONFIRMED = "<letter> + <corrections> -- user, <date>"`
    in `layout.py`. Never before they answer.
 7. **Model it** from `parts/templates/part_template.py` (already copied by
-   `new.py`): every dimension a named parameter, ISO hardware from
+   `new.py`; if the owner designs in SolidCraft, `new.py part <name> --solidcraft`
+   instead: build the bodies in the `.sc` through SolidCraft's MCP tools, in
+   assembled position with print faces set, then run the part script -- see
+   AGENTS.md "Viewing and checking"): every dimension a named parameter, ISO hardware from
    `common/hardware.py`, fits from `common/tolerances.py`, winding-safe profile
    extrusions (`extrude_x` / `extrude_y` / `extrude_z`) from `common/shapes.py`,
    fit checks for anything that moves, and `common/strength.py` load checks

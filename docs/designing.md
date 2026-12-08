@@ -75,11 +75,65 @@ The model opens in a viewer (an Orca tab, VS Code, or your browser):
 Say what you see in plain words: *"the knob is on the wrong side"*, *"can the
 arm be thicker?"*
 
-**Designed in another CAD app?** A model made elsewhere (SolidCraft, Fusion,
-Onshape) can still get these checks. Export one STEP per printed piece in its
-assembled position, plus one 3MF per piece laid on its print face. The agent
-then writes an assembly that loads those files next to the things they fit,
-and checks every joint position and load (`common/external.py`).
+## Designing in SolidCraft
+
+SolidCraft is an optional CAD app you can watch and click. Pick it when you'd
+rather see the model being built, nudge it by hand, or point at a face and say
+"make this thicker". Everything else stays the same: options first, your
+letter, the same checks, the same print files.
+
+**How it works.** The part's folder holds a SolidCraft design file
+(`parts/<name>/<name>.sc`) instead of Python shapes. That file is the source:
+
+1. The agent sketches options and you pick one, as for any part.
+2. The agent starts the part with `scripts/new.py part <name> --solidcraft`.
+   That makes the sketch file, an empty design and a short checking script.
+3. The model gets built in SolidCraft, while you watch:
+   - by the agent, which drives the app directly,
+   - by SolidCraft's own Assistant, which you chat with inside the app,
+   - or by you.
+
+   Model each piece where it sits when assembled (for a roof-rack part, the
+   slat's top at height 0), give each piece a name and a face to print on,
+   and put "ASSUMED" in the note of any size that's a guess.
+4. Save. The checking script re-exports every piece from the design without
+   opening the app, and checks it like any part:
+   - it's one solid piece,
+   - it's the right size,
+   - it lies flat on the bed,
+   - it fits your printer.
+
+   It writes a `.step` and a `.3mf` per piece.
+5. If the part fits something (a roof rack, a rail), the agent's fit check
+   reads its sizes straight from the design's parameters. It tests every
+   joint position and the load, so a change in SolidCraft reaches the checks
+   without anything being retyped.
+6. To change something, change it in SolidCraft, save, and the checks run
+   again. Nobody edits the exported files by hand.
+
+**Trying another size without changing the design:**
+`PARAM_grip_d="24 mm" ./venv/bin/python parts/<name>/<name>.py` builds and
+checks it with that value and writes nothing.
+
+**Setting it up (once):**
+
+- Install SolidCraft. It brings the `solidcraft-cli` command the checks use.
+- Run `./setup.sh` again. `git diff` can then show what changed inside a
+  `.sc` file.
+- Let your coding agent drive SolidCraft with this folder allowed. For Claude
+  Code: `claude mcp add solidcraft -s user -- solidcraft-cli mcp --allow-path <this folder>`.
+  Then restart the agent. Without the allowed folder, SolidCraft can only save
+  into its own recovery folder.
+- In SolidCraft, open Preferences > Assistant, turn on "Let AI agents
+  connect", and add this folder to the allowed folders.
+- Optionally, give SolidCraft's Assistant a short brief with your
+  measurements and house rules in its instructions box. Keep the brief next to
+  your designs so it's easy to update.
+
+**A model from another CAD app** (Fusion, Onshape) can get the same checks:
+export one `.step` per piece in its assembled position, plus one `.3mf` per
+piece laid on its print face, and the agent loads them with
+`common/external.py`.
 
 ## Printing and testing the fit
 

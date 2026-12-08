@@ -1,6 +1,7 @@
 """Start a new part or assembly from its template.
 
     ./venv/bin/python scripts/new.py part <name>        # parts/<name>/<name>.py + layout.py
+    ./venv/bin/python scripts/new.py part <name> --solidcraft   # ... geometry in parts/<name>/<name>.sc (SolidCraft)
     ./venv/bin/python scripts/new.py assembly <name>    # assemblies/<name>/<name>.py
     ./venv/bin/python scripts/new.py thing <name>       # things/<name>.py: a real object your parts fit
     ./venv/bin/python scripts/new.py mod <name> <file>  # modify a downloaded .3mf/.stl (docs/modifying.md)
@@ -76,7 +77,10 @@ def main() -> int:
         if not re.fullmatch(r"[a-z][a-z0-9_]*", sys.argv[2]) or sys.argv[2] == "templates":
             sys.exit(f"{sys.argv[2]!r}: use snake_case, e.g. pole_clamp")
         return new_mod(sys.argv[2], sys.argv[3])
-    if len(sys.argv) != 3 or sys.argv[1] not in ("part", "assembly", "thing"):
+    solidcraft = "--solidcraft" in sys.argv
+    if solidcraft:
+        sys.argv.remove("--solidcraft")
+    if len(sys.argv) != 3 or sys.argv[1] not in ("part", "assembly", "thing") or (solidcraft and sys.argv[1] != "part"):
         print(__doc__)
         return 2
     kind, name = sys.argv[1], sys.argv[2]
@@ -87,12 +91,15 @@ def main() -> int:
     if name in {s.stem for s in all_scripts()}:
         sys.exit(f"{name!r} already exists")
 
+    if solidcraft and not shutil.which("solidcraft-cli"):
+        sys.exit("solidcraft-cli not found: install SolidCraft (it ships the CLI), then re-run")
     folder = ROOT / ("parts" if kind == "part" else "assemblies") / name
     title = name.replace("_", " ").capitalize()
     folder.mkdir(parents=True)
     if kind == "part":
         files = {
-            folder / f"{name}.py": ROOT / "parts/templates/part_template.py",
+            folder / f"{name}.py": ROOT / "parts/templates" / ("solidcraft_part_template.py" if solidcraft
+                                                               else "part_template.py"),
             folder / "layout.py": ROOT / "parts/templates/layout_template.py",
         }
     else:
@@ -106,6 +113,10 @@ def main() -> int:
         dst.write_text(text)
         print(f"created {dst.relative_to(ROOT)}")
 
+    if solidcraft:  # an empty design to open in SolidCraft (File > Open, or an agent's `open`)
+        subprocess.run(["solidcraft-cli", "run", "-", "--save", str(folder / f"{name}.sc"), "--quiet"],
+                       input="[]", text=True, check=True)
+        print(f"created {(folder / f'{name}.sc').relative_to(ROOT)} (empty SolidCraft design)")
     if kind == "part":
         backlog = ROOT / "parts/BACKLOG.md"
         text = backlog.read_text()

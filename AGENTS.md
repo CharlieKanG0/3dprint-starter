@@ -210,11 +210,21 @@ separate venv.
   clearances; `view.py`, `render.py` and `build_all.py` take its name like a
   part's. Add one as soon as a part has to fit something else -- see
   `docs/viewer.md`; `common/assembly.py`'s docstring has a complete example.
-- A design made in another CAD app (SolidCraft, Fusion...) arrives as files, not a script: one STEP
-  per printed piece in assembled position, one 3MF per piece laid on its print face. Check it with an
-  assembly that loads them via `common/external.py` (`load_step`, `check_print_file`,
-  `rotate_about` for joint positions, `assert_click_mesh` for toothed joints) against `things/`;
-  change the design in that app and re-export, never patch the files here.
+- **A part whose shape is a SolidCraft design** (`scripts/new.py part <name> --solidcraft`, when
+  the owner prefers it; `docs/designing.md#designing-in-solidcraft`): `parts/<name>/<name>.sc` is the
+  source, edited only in SolidCraft (its MCP server, its Assistant, or the owner). The part script
+  (`parts/templates/solidcraft_part_template.py`) re-exports every body headless with
+  `common/solidcraft.py` (`export_bodies`, `load_design`, `design_params`), checks each one, and
+  writes `<name>_<Body>.step/.3mf`, so `build_all`, `render`, `view` and `asm.part(name,
+  step=f"{name}_{Body}")` work unchanged. Sketch-first and `CONFIRMED` still apply. Model bodies in
+  assembled position, set each print face (`body.print_face`), mark guesses ASSUMED in the
+  parameter comment (the part prints them), and read sizes in assemblies from `design_params`,
+  never retype them. `PARAM_<sc param>="<expr>"` sweeps it like any part.
+- A design from another CAD app arrives as files: one STEP per printed piece in assembled position,
+  one 3MF per piece laid on its print face. Check it with an assembly that loads them via
+  `common/external.py` (`load_step`, `check_print_file`, `rotate_about` for joint positions,
+  `assert_click_mesh` for toothed joints) against `things/`; change the design in that app and
+  re-export, never patch the files here.
 - `PARAM_<NAME>=x ./venv/bin/python parts/<name>/<name>.py` sweeps a
   parameter declared with `param()` (`common/params.py`); sweeps never
   overwrite the `.step`.

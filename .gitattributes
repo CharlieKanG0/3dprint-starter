@@ -4,3 +4,7 @@ PROJECT.md merge=ours
 common/printer.py merge=ours
 parts/BACKLOG.md merge=ours
 things/INVENTORY.md merge=ours
+
+# SolidCraft designs: git diff shows the design as text (setup.sh sets diff.solidcraft.textconv
+# when solidcraft-cli is installed); git stores them as binary either way.
+*.sc diff=solidcraft binary

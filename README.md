@@ -66,6 +66,81 @@ to change it: lighter, faster to print, or with a hole or clamp added? The agent
 checks the file, tells you where the plastic goes, and edits it the same
 sketch-first way: **[Changing a model you downloaded](docs/modifying.md)**.
 
+## The whole workflow at a glance
+
+Every part goes through the same steps, whichever way its 3D shape is made.
+You only ever decide; the agent draws, builds and checks.
+
+```mermaid
+flowchart TD
+    A["You describe the part<br/>photos, measurements, product links"] --> B["Agent reads things/<br/>(your saved measurements)<br/>and asks what's missing"]
+    B --> C["Agent sketches options A, B, C<br/>layout.py"]
+    C --> D{"You pick a letter<br/>+ changes"}
+    D -->|recorded as CONFIRMED| E{"How is the 3D shape made?"}
+    E -->|default| F["Python script<br/>parts/name/name.py<br/>(build123d)"]
+    E -->|you prefer clicking| G["SolidCraft design<br/>parts/name/name.sc<br/>(optional app)"]
+    E -->|you downloaded it| H["Downloaded .3mf/.stl<br/>parts/name/source/"]
+    F --> I["Same checks for all three<br/>one solid, size, holes,<br/>flat on the bed, fits the printer"]
+    G --> I
+    H --> I
+    I --> J["Fit + strength checks<br/>assemblies/: against things/,<br/>every joint position, 4x safety"]
+    J --> K["3D viewer + pictures<br/>you look, say what to change"]
+    K -->|change| E
+    K -->|happy| L["Print the test piece first"]
+    L --> M["Tell the agent how it fit"]
+    M -->|"corrections saved to<br/>things/ and tolerances"| B
+```
+
+### Optional: designing in SolidCraft
+
+SolidCraft is a parametric CAD app with an AI
+interface. If you'd rather see and click the model while it's being built,
+a part's shape can live in a SolidCraft design file instead of a Python
+script. The rest stays the same: sketch first, the same checks, the same
+print files. The design file is the source; the repo never edits it, it
+only re-exports and checks it.
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant Agent as Coding agent<br/>(Claude Code...)
+    participant App as SolidCraft app<br/>(you watch)
+    participant CLI as solidcraft-cli<br/>(no window)
+    participant Repo as This folder
+
+    You->>Agent: "design a mount for ..."
+    Agent->>You: options A, B, C (layout.py)
+    You->>Agent: "B, but taller"
+    Agent->>Repo: new.py part name --solidcraft<br/>(empty name.sc)
+    Agent->>App: builds the model over MCP<br/>(or you, or its Assistant)
+    App->>Repo: saves parts/name/name.sc
+    Agent->>CLI: name.py: re-export every body
+    CLI->>Repo: name_Body.step + name_Body.3mf
+    Agent->>Repo: checks: solid, size, bed, fit vs things/, strength
+    Agent->>You: results + 3D view
+    You->>App: click a face: "make this thicker"
+    App->>Repo: save, and the checks run again
+```
+
+Who holds what:
+
+| Step | Python route | SolidCraft route |
+| --- | --- | --- |
+| Options sketch + your pick | `layout.py` (`CONFIRMED`) | same |
+| The 3D shape | `name.py` (build123d) | `name.sc`, edited in SolidCraft |
+| Named sizes ("grip 23 mm, ASSUMED") | parameters at the top of `name.py` | SolidCraft parameters + their comments |
+| Print files | written by `name.py` | written by `name.py` from the `.sc`, headless |
+| Fit against your roof rack, joints, strength | `assemblies/` | same, reading sizes from the `.sc` |
+| Trying another size | `PARAM_width=80 ./venv/bin/python parts/name/name.py` | `PARAM_width="80 mm" ...`, same command |
+
+To set it up (once): install SolidCraft (it brings the `solidcraft-cli`
+command), re-run `./setup.sh` (so `git diff` can read `.sc` files), let your
+agent drive SolidCraft with this folder allowed (Claude Code:
+`claude mcp add solidcraft -s user -- solidcraft-cli mcp --allow-path ~/3dprint`,
+then restart the agent), and in SolidCraft's Preferences > Assistant turn on
+"Let AI agents connect" and add this folder to its allowed folders. Details:
+**[Designing a part](docs/designing.md#designing-in-solidcraft)**.
+
 ## What you get
 
 For each part, one or more **`.step` files**: the 3D shapes, already turned
@@ -77,7 +152,7 @@ inserts to buy, and what to print first.
 
 | Folder or file | What it is | Do you touch it? |
 | --- | --- | --- |
-| `parts/` | Your designs, one folder each, with sketches and print files | This is where your work lives |
+| `parts/` | Your designs, one folder each, with sketches and print files (and a `.sc` file if you design in SolidCraft) | This is where your work lives |
 | `things/` | Measurements of the real things your parts attach to (a roof rack, a rail, a pipe), so the agent never asks twice | The agent fills it in, with your OK |
 | `PROJECT.md` | About you: your printer, favourite materials, what you make | The agent fills it in on day one |
 | `parts/BACKLOG.md` | Ideas for parts, and parts that are done | Yours to edit |
@@ -103,6 +178,7 @@ without an AI too:
 
 ```sh
 ./venv/bin/python scripts/new.py part phone_holder   # start a part: a sketch file + a part script
+./venv/bin/python scripts/new.py part phone_holder --solidcraft  # ... with its shape in a SolidCraft .sc
 ./venv/bin/python parts/phone_holder/layout.py       # draw the sketches (set CONFIRMED to your pick)
 ./venv/bin/python parts/phone_holder/phone_holder.py # build it: checks, .step files, 3D viewer
 ./venv/bin/python scripts/render.py phone_holder     # pictures of it in exports/
