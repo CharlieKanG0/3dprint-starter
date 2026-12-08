@@ -15,6 +15,7 @@ A SolidCraft part looks like any other part to the rest of the repo:
     bodies = load_design(SC)                 # {"Base": Shape, ...}: fresh from the .sc, one valid solid each
     p = design_params(SC)                    # {"grip_d": Param(value=23.0, unit="mm", comment="ASSUMED ..."), ...}
     p["Zt"].value                            # read sizes from the design instead of retyping them
+    assert_params(SC, {"slot_y": CHANNEL_SPACING / 2})   # numbers typed into the design match things/
 
 PARAM_<NAME>=<expr> environment variables become SolidCraft parameter overrides (`--param`), so
 `PARAM_grip_d="24 mm" ./venv/bin/python parts/<name>/<name>.py` sweeps the design without touching
@@ -132,3 +133,21 @@ def report_assumed(sc, params: dict[str, str] | None = None) -> list[str]:
     for line in out:
         print(f"{Path(sc).stem}: ASSUMED {line}")
     return out
+
+
+def assert_params(sc, expected: dict[str, float], tol: float = 0.01, params: dict[str, str] | None = None) -> None:
+    """The design's parameters agree with the repo's numbers (values in mm / radians / plain numbers).
+
+    A build123d part imports its numbers from things/ and common/hardware.py; a SolidCraft design
+    can't, so they are typed into its parameters and can drift. Assert the ones that matter, e.g.
+    `assert_params(SC, {"slot_y": CHANNEL_SPACING / 2})`: a new caliper reading in things/ then fails
+    here until the design's parameter is changed to match (in SolidCraft, or headless with
+    `solidcraft-cli run <sc> --param "slot_y=12.6 mm" --save <sc>`)."""
+    have = design_params(sc, params)
+    bad = []
+    for name, want in expected.items():
+        assert name in have, f"{Path(sc).name}: no parameter {name!r} (has: {', '.join(sorted(have)[:12])}...)"
+        if abs(have[name].value - want) > tol:
+            bad.append(f"  {name} = {have[name].value:g} in the design, {want:g} in the repo")
+    assert not bad, f"{Path(sc).name}: parameters out of step with things/ / hardware:\n" + "\n".join(bad)
+    print(f"{Path(sc).stem}: {len(expected)} parameters match the repo's numbers ({', '.join(expected)})")

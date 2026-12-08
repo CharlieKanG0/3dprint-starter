@@ -33,5 +33,21 @@ def find_script(name: str) -> Path:
     raise SystemExit(f"no part or assembly named {name!r} (looked in {', '.join(KINDS)}/)")
 
 
+ROUTES = ("build123d", "solidcraft")
+
+
+def default_route() -> str:
+    """How new parts get their 3D shape in this copy: "build123d" (a Python script, the default) or
+    "solidcraft" (a SolidCraft .sc design). Set by a line in PROJECT.md:
+    `- **Default shape route:** solidcraft`."""
+    import re
+
+    project = ROOT / "PROJECT.md"
+    m = re.search(r"Default shape route:\**\s*`?(\w+)", project.read_text()) if project.exists() else None
+    route = m.group(1).lower() if m else "build123d"
+    assert route in ROUTES, f"PROJECT.md: Default shape route '{route}' -- use one of {ROUTES}"
+    return route
+
+
 def kind_of(script: Path) -> str:
     return script.parent.parent.name  # "parts" or "assemblies"

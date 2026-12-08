@@ -22,8 +22,10 @@ nozzle -- from the maker's specs), the materials they use, what they like to
 make and what it attaches to, which coding agent and editor they use (e.g.
 Claude Code, Antigravity, Codex, or Cursor -- inside Orca, Terminal, or VS
 Code; it decides where sketches and models open), which slicer they use
-(finished files are opened in it), whether they have calipers, and whether
-to back their work up to a private GitHub repo (`upstream.py private`). Write
+(finished files are opened in it), whether they have calipers, whether
+to back their work up to a private GitHub repo (`upstream.py private`), and
+-- only if SolidCraft is installed -- whether new parts should be built in it
+(`- **Default shape route:** solidcraft` in `PROJECT.md`; default build123d). Write
 the answers into `PROJECT.md`, remove the marker, and carry on with whatever
 they asked. The user-facing guides are in `docs/` (`getting-started.md`,
 `designing.md`, `modifying.md`, `glossary.md`, `sharing.md`).
@@ -210,8 +212,9 @@ separate venv.
   clearances; `view.py`, `render.py` and `build_all.py` take its name like a
   part's. Add one as soon as a part has to fit something else -- see
   `docs/viewer.md`; `common/assembly.py`'s docstring has a complete example.
-- **A part whose shape is a SolidCraft design** (`scripts/new.py part <name> --solidcraft`, when
-  the owner prefers it; `docs/designing.md#designing-in-solidcraft`): `parts/<name>/<name>.sc` is the
+- **A part whose shape is a SolidCraft design** (`scripts/new.py part <name>` when `PROJECT.md`'s
+  "Default shape route" is solidcraft, or `--solidcraft` for one part; `--build123d` overrides;
+  README "How the two routes differ", `docs/designing.md#designing-in-solidcraft`): `parts/<name>/<name>.sc` is the
   source, edited only in SolidCraft (its MCP server, its Assistant, or the owner). The part script
   (`parts/templates/solidcraft_part_template.py`) re-exports every body headless with
   `common/solidcraft.py` (`export_bodies`, `load_design`, `design_params`), checks each one, and
@@ -219,7 +222,12 @@ separate venv.
   step=f"{name}_{Body}")` work unchanged. Sketch-first and `CONFIRMED` still apply. Model bodies in
   assembled position, set each print face (`body.print_face`), mark guesses ASSUMED in the
   parameter comment (the part prints them), and read sizes in assemblies from `design_params`,
-  never retype them. `PARAM_<sc param>="<expr>"` sweeps it like any part.
+  never retype them. Every number the design shares with `things/` or `common/hardware.py` goes in
+  the part script's `SHARED` dict (`assert_params`), since the design can't import them.
+  `PARAM_<sc param>="<expr>"` sweeps it like any part. The owner watches the build live in the
+  SolidCraft window (the app must be open with agents allowed before the first MCP call); still
+  finish with a plain run of the part script so the checked result opens in the viewer. Read the
+  `solidcraft-modeling` skill (`skill_reference`) before the first build of a session.
 - A design from another CAD app arrives as files: one STEP per printed piece in assembled position,
   one 3MF per piece laid on its print face. Check it with an assembly that loads them via
   `common/external.py` (`load_step`, `check_print_file`, `rotate_about` for joint positions,

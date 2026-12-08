@@ -1,7 +1,9 @@
 """Start a new part or assembly from its template.
 
     ./venv/bin/python scripts/new.py part <name>        # parts/<name>/<name>.py + layout.py
-    ./venv/bin/python scripts/new.py part <name> --solidcraft   # ... geometry in parts/<name>/<name>.sc (SolidCraft)
+    ./venv/bin/python scripts/new.py part <name> --solidcraft   # ... shape in parts/<name>/<name>.sc (SolidCraft)
+    ./venv/bin/python scripts/new.py part <name> --build123d    # ... shape in the Python script
+    (no flag: the "Default shape route" in PROJECT.md, else build123d)
     ./venv/bin/python scripts/new.py assembly <name>    # assemblies/<name>/<name>.py
     ./venv/bin/python scripts/new.py thing <name>       # things/<name>.py: a real object your parts fit
     ./venv/bin/python scripts/new.py mod <name> <file>  # modify a downloaded .3mf/.stl (docs/modifying.md)
@@ -77,10 +79,16 @@ def main() -> int:
         if not re.fullmatch(r"[a-z][a-z0-9_]*", sys.argv[2]) or sys.argv[2] == "templates":
             sys.exit(f"{sys.argv[2]!r}: use snake_case, e.g. pole_clamp")
         return new_mod(sys.argv[2], sys.argv[3])
-    solidcraft = "--solidcraft" in sys.argv
-    if solidcraft:
-        sys.argv.remove("--solidcraft")
-    if len(sys.argv) != 3 or sys.argv[1] not in ("part", "assembly", "thing") or (solidcraft and sys.argv[1] != "part"):
+    flags = {f for f in ("--solidcraft", "--build123d") if f in sys.argv}
+    for f in flags:
+        sys.argv.remove(f)
+    if len(flags) > 1:
+        sys.exit("pick one: --solidcraft or --build123d")
+    from common.project import default_route
+    explicit = bool(flags)
+    route = flags.pop()[2:] if flags else default_route()
+    solidcraft = route == "solidcraft" and len(sys.argv) > 1 and sys.argv[1] == "part"
+    if len(sys.argv) != 3 or sys.argv[1] not in ("part", "assembly", "thing"):
         print(__doc__)
         return 2
     kind, name = sys.argv[1], sys.argv[2]
@@ -113,6 +121,8 @@ def main() -> int:
         dst.write_text(text)
         print(f"created {dst.relative_to(ROOT)}")
 
+    if kind == "part":
+        print(f"shape route: {route}" + ("" if explicit else " (PROJECT.md default)"))
     if solidcraft:  # an empty design to open in SolidCraft (File > Open, or an agent's `open`)
         subprocess.run(["solidcraft-cli", "run", "-", "--save", str(folder / f"{name}.sc"), "--quiet"],
                        input="[]", text=True, check=True)

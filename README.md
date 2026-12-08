@@ -68,37 +68,60 @@ sketch-first way: **[Changing a model you downloaded](docs/modifying.md)**.
 
 ## The whole workflow at a glance
 
-Every part goes through the same steps, whichever way its 3D shape is made.
-You only ever decide; the agent draws, builds and checks.
+Every part goes through the same steps. The only fork is **how its 3D shape
+is made**: a Python script the agent writes (the default) or a design in the
+optional SolidCraft app. You only ever decide; the agent draws, builds and
+checks.
 
 ```mermaid
 flowchart TD
-    A["You describe the part<br/>photos, measurements, product links"] --> B["Agent reads things/<br/>(your saved measurements)<br/>and asks what's missing"]
-    B --> C["Agent sketches options A, B, C<br/>layout.py"]
-    C --> D{"You pick a letter<br/>+ changes"}
-    D -->|recorded as CONFIRMED| E{"How is the 3D shape made?"}
-    E -->|default| F["Python script<br/>parts/name/name.py<br/>(build123d)"]
-    E -->|you prefer clicking| G["SolidCraft design<br/>parts/name/name.sc<br/>(optional app)"]
-    E -->|you downloaded it| H["Downloaded .3mf/.stl<br/>parts/name/source/"]
-    F --> I["Same checks for all three<br/>one solid, size, holes,<br/>flat on the bed, fits the printer"]
-    G --> I
-    H --> I
-    I --> J["Fit + strength checks<br/>assemblies/: against things/,<br/>every joint position, 4x safety"]
-    J --> K["3D viewer + pictures<br/>you look, say what to change"]
-    K -->|change| E
-    K -->|happy| L["Print the test piece first"]
-    L --> M["Tell the agent how it fit"]
-    M -->|"corrections saved to<br/>things/ and tolerances"| B
+    subgraph S1["1 · Describe (same for both routes)"]
+        A["You: what it's for, where it goes,<br/>photos, product links"] --> B["Agent reads PROJECT.md + things/<br/>(your saved measurements)<br/>and opens product links itself"]
+        B --> C["Agent asks only for what's missing<br/>and lists what it has to ASSUME"]
+    end
+    subgraph S2["2 · Sketch first (same)"]
+        C --> D["Agent draws lettered options A, B, C<br/>layout.py → layout_*.svg, opened in a tab"]
+        D --> E{"You reply: a letter + changes"}
+        E --> F["Recorded as CONFIRMED in layout.py<br/>(nothing builds without it)"]
+    end
+    F --> R{"Shape route?<br/>PROJECT.md default,<br/>or asked for this part"}
+    subgraph PY["3a · Python route (build123d)"]
+        P1["Agent writes parts/name/name.py<br/>every size a named parameter;<br/>numbers imported from things/ + hardware tables"] --> P2["Agent runs it"]
+        P2 --> P3["You see the part only now:<br/>the finished model opens in the 3D viewer tab"]
+    end
+    subgraph SC["3b · SolidCraft route"]
+        Q1["new.py part name --solidcraft<br/>layout.py + empty name.sc + checking script"] --> Q2["Model built in the SolidCraft window,<br/>you watch it appear step by step:<br/>agent over MCP, SolidCraft's Assistant, or you"]
+        Q2 --> Q3["Each piece: modelled where it sits assembled,<br/>named, print face set;<br/>guessed sizes noted ASSUMED"]
+        Q3 --> Q4["Save name.sc (the single source)"]
+        Q4 --> Q5["Agent runs name.py: re-exports every piece<br/>without opening the app (solidcraft-cli),<br/>checks the design's numbers match things/"]
+        Q5 --> Q6["The checked pieces open in the 3D viewer tab too"]
+    end
+    R -->|build123d| P1
+    R -->|solidcraft| Q1
+    subgraph S4["4 · Checks (same)"]
+        K1["Part: one valid solid, size + volume, holes,<br/>fits the bed; print files lie flat"] --> K2["Assembly vs things/: bolts in slots, gaps,<br/>every joint position + a collision self-test,<br/>strength at 4x (along / across layers)"]
+    end
+    P3 --> K1
+    Q6 --> K1
+    K2 --> V["Pictures + report: ASSUMED values,<br/>hardware to buy, print settings, test piece"]
+    V --> W{"You look. Change something?"}
+    W -->|"Python: say it in words"| P1
+    W -->|"SolidCraft: click a face in the app<br/>and say what, or change it yourself"| Q2
+    W -->|"looks right"| X["Agent asks, then opens the test piece<br/>in your slicer (a new window)"]
+    X --> Y["You print the test piece, then the part"]
+    Y --> Z{"How did it fit?"}
+    Z -->|"a new measurement → things/<br/>a fit correction → tolerances"| B
+    Z -->|"fits"| DONE["Backlog → Done; saved to git, backed up;<br/>toolbox fixes offered to the shared starter"]
 ```
 
 ### Optional: designing in SolidCraft
 
-SolidCraft is a parametric CAD app with an AI
-interface. If you'd rather see and click the model while it's being built,
-a part's shape can live in a SolidCraft design file instead of a Python
-script. The rest stays the same: sketch first, the same checks, the same
-print files. The design file is the source; the repo never edits it, it
-only re-exports and checks it.
+SolidCraft is a parametric CAD app with an AI interface. Choose it if you'd
+rather see the model being built, nudge it by hand, or click a face and say
+"make this thicker". Set it as your default with one line in `PROJECT.md`
+(`- **Default shape route:** solidcraft`), or ask for it on a single part.
+The design file is the source: the repo never edits it, only re-exports and
+checks it.
 
 ```mermaid
 sequenceDiagram
@@ -111,27 +134,36 @@ sequenceDiagram
     You->>Agent: "design a mount for ..."
     Agent->>You: options A, B, C (layout.py)
     You->>Agent: "B, but taller"
-    Agent->>Repo: new.py part name --solidcraft<br/>(empty name.sc)
+    Agent->>Repo: new.py part name (empty name.sc)
     Agent->>App: builds the model over MCP<br/>(or you, or its Assistant)
+    App-->>You: the model appears live
     App->>Repo: saves parts/name/name.sc
-    Agent->>CLI: name.py: re-export every body
-    CLI->>Repo: name_Body.step + name_Body.3mf
-    Agent->>Repo: checks: solid, size, bed, fit vs things/, strength
-    Agent->>You: results + 3D view
+    Agent->>CLI: name.py: re-export every piece
+    CLI->>Repo: name_Piece.step + name_Piece.3mf
+    Agent->>Repo: checks: solid, size, bed, numbers vs things/,<br/>fit + joints + strength (assembly)
+    Agent->>You: results + 3D viewer tab
     You->>App: click a face: "make this thicker"
     App->>Repo: save, and the checks run again
 ```
 
-Who holds what:
+**How the two routes differ**
 
-| Step | Python route | SolidCraft route |
+| | Python (build123d) | SolidCraft |
 | --- | --- | --- |
-| Options sketch + your pick | `layout.py` (`CONFIRMED`) | same |
-| The 3D shape | `name.py` (build123d) | `name.sc`, edited in SolidCraft |
-| Named sizes ("grip 23 mm, ASSUMED") | parameters at the top of `name.py` | SolidCraft parameters + their comments |
-| Print files | written by `name.py` | written by `name.py` from the `.sc`, headless |
-| Fit against your roof rack, joints, strength | `assemblies/` | same, reading sizes from the `.sc` |
-| Trying another size | `PARAM_width=80 ./venv/bin/python parts/name/name.py` | `PARAM_width="80 mm" ...`, same command |
+| Where the shape lives | `parts/name/name.py` | `parts/name/name.sc` (plus a short checking script) |
+| Who builds it | the agent writes code | the agent drives the app, SolidCraft's Assistant, or you |
+| When you see it | after each build: the finished part opens in the 3D viewer tab | live in the SolidCraft window while it's built, then in the viewer tab after the checks |
+| Pointing at something | describe it, or a screenshot | click a face in SolidCraft; the agent gets your selection |
+| A small change | the agent edits a number in the script | change a parameter in SolidCraft (you or the agent) and save |
+| Named sizes and where they came from | parameters at the top, each tagged MEASURED / DATASHEET / ASSUMED | SolidCraft parameters; guesses noted ASSUMED, listed on every build |
+| Your saved measurements (`things/`), bolt and fit tables | imported, so a new caliper reading reaches every part | typed into the design; the checking script fails until they match the repo again |
+| Repeated detail (teeth, engraving, lattices) | the repo's helpers (`face_teeth`, engraving rules) | SolidCraft's own patterns and features |
+| Moving parts | checked at every position in the script; playback in the viewer | every joint position checked in the assembly; no playback yet |
+| Which way up it prints | turned onto the bed in the script | a print face set per piece in SolidCraft; files laid flat on export |
+| Files you get | `name.step` (+ test-piece `.3mf`) | `name_Piece.step` and `name_Piece.3mf` for every piece |
+| Trying another size | `PARAM_width=80 ./venv/bin/python parts/name/name.py` | `PARAM_width="80 mm" ...`, the same command |
+| Reviewing a change | a readable Python diff | `git diff` shows the design as text (after setup) |
+| Needs | `./setup.sh` | SolidCraft, its `solidcraft-cli`, and the agent allowed to use this folder |
 
 To set it up (once): install SolidCraft (it brings the `solidcraft-cli`
 command), re-run `./setup.sh` (so `git diff` can read `.sc` files), let your
@@ -178,7 +210,7 @@ without an AI too:
 
 ```sh
 ./venv/bin/python scripts/new.py part phone_holder   # start a part: a sketch file + a part script
-./venv/bin/python scripts/new.py part phone_holder --solidcraft  # ... with its shape in a SolidCraft .sc
+./venv/bin/python scripts/new.py part phone_holder --solidcraft  # ... shape in a SolidCraft .sc (or set it as the default)
 ./venv/bin/python parts/phone_holder/layout.py       # draw the sketches (set CONFIRMED to your pick)
 ./venv/bin/python parts/phone_holder/phone_holder.py # build it: checks, .step files, 3D viewer
 ./venv/bin/python scripts/render.py phone_holder     # pictures of it in exports/

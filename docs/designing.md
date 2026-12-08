@@ -82,6 +82,11 @@ rather see the model being built, nudge it by hand, or point at a face and say
 "make this thicker". Everything else stays the same: options first, your
 letter, the same checks, the same print files.
 
+**Make it your default** with one line in `PROJECT.md`:
+`- **Default shape route:** solidcraft`. New parts then start as SolidCraft
+designs unless you ask for Python on a particular part. The README has a
+table of everything that differs between the two routes.
+
 **How it works.** The part's folder holds a SolidCraft design file
 (`parts/<name>/<name>.sc`) instead of Python shapes. That file is the source:
 
@@ -104,12 +109,21 @@ letter, the same checks, the same print files.
    - it fits your printer.
 
    It writes a `.step` and a `.3mf` per piece.
-5. If the part fits something (a roof rack, a rail), the agent's fit check
+   You watch the model appear in the SolidCraft window while it's built.
+   When the checks have run, the checked pieces also open in the 3D viewer tab,
+   the same view the Python route gives you.
+5. Sizes the design shares with your saved measurements (a slot spacing, a
+   bolt head) are typed into SolidCraft, so the checking script compares them
+   with `things/` and the hardware tables. A new caliper reading fails the
+   build until the design is updated to match. With Python, the part imports
+   them and nothing can drift.
+6. If the part fits something (a roof rack, a rail), the agent's fit check
    reads its sizes straight from the design's parameters. It tests every
    joint position and the load, so a change in SolidCraft reaches the checks
    without anything being retyped.
-6. To change something, change it in SolidCraft, save, and the checks run
-   again. Nobody edits the exported files by hand.
+7. To change something, click the face in SolidCraft and tell the agent what
+   to do (it sees your selection), or change it yourself. Save, and the checks
+   run again. Nobody edits the exported files by hand.
 
 **Trying another size without changing the design:**
 `PARAM_grip_d="24 mm" ./venv/bin/python parts/<name>/<name>.py` builds and

@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root, for `
 
 from common.external import check_print_file
 from common.output import export_mesh, export_part, show_part
-from common.solidcraft import design_params, export_bodies, report_assumed
+from common.solidcraft import assert_params, design_params, export_bodies, report_assumed
 from common.verify import assert_bbox, assert_volume, bed_fit, require_layout  # noqa: F401
 from common.external import load_step
 
@@ -41,10 +41,19 @@ EXPECTED = {
     # "Base": {"bbox": (220.0, 50.0, 36.3), "volume": (160_000, 180_000)},
 }
 
+# Numbers the design must share with the repo. A build123d part imports these; a SolidCraft design has
+# them typed into its parameters, so check every one it uses (things/, common/hardware.py, tolerances):
+#   from things.<thing> import SLOT_SPACING
+#   assert_params(SC, {"slot_y": SLOT_SPACING / 2, "bolt_clear": 6.6})
+# A new caliper reading in things/ then fails the build until the design is updated to match.
+SHARED = {}
+
 files = export_bodies(SC)
 assert files, f"{SC.name} has no bodies yet -- model it in SolidCraft and save"
 p = design_params(SC)  # read sizes from the design: p["name"].value (mm / radians)
 report_assumed(SC)
+if SHARED:
+    assert_params(SC, SHARED)
 
 bodies = {}
 for body, (step, mesh_file) in files.items():
