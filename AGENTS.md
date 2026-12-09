@@ -226,8 +226,9 @@ separate venv.
   the part script's `SHARED` dict (`assert_params`), since the design can't import them.
   `PARAM_<sc param>="<expr>"` sweeps it like any part. The owner watches the build live in the
   SolidCraft window (the app must be open with agents allowed before the first MCP call); still
-  finish with a plain run of the part script so the checked result opens in the viewer. Read the
-  `solidcraft-modeling` skill (`skill_reference`) before the first build of a session.
+  finish with a plain run of the part script so the checked result opens in the viewer. Before the
+  first SolidCraft call of a session, read `.agents/skills/design-part/solidcraft.md`: target the
+  `.sc` by path on every call, build in watched stages, check each with `expect`.
 - A design from another CAD app arrives as files: one STEP per printed piece in assembled position,
   one 3MF per piece laid on its print face. Check it with an assembly that loads them via
   `common/external.py` (`load_step`, `check_print_file`, `rotate_about` for joint positions,
