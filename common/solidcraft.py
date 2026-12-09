@@ -100,22 +100,36 @@ def design_params(sc, params: dict[str, str] | None = None) -> dict[str, Param]:
             for p in evaluate(sc, params)["params"]}
 
 
-def export_bodies(sc, params: dict[str, str] | None = None) -> dict[str, tuple[Path, Path]]:
+def export_bodies(sc, params: dict[str, str] | None = None,
+                  print_faces: dict[str, tuple[float, float, float]] | None = None) -> dict[str, tuple[Path, Path]]:
     """Each body of the design as (<body>.step in its modelled position, <body>.3mf laid on its print
     face), written to the cache. A body with no print face set is written as it lies (the 3MF check
-    then fails unless it already sits flat)."""
+    then fails unless it already sits flat).
+
+    `print_faces` {body: a point (mm) on the flat face to lay it on} sets the face for the export only,
+    overriding the design's. Needed when the app's own save drops them (SolidCraft 0.58, 2026-12-10)."""
     sc = Path(sc)
     params = overrides() if params is None else params
     design, out = _resolved(sc, params)
     files = {}
     for body in [b["name"] for b in evaluate(sc, params)["bodies"]]:
-        step, mesh = out / f"{body}.step", out / f"{body}.3mf"
+        face = (print_faces or {}).get(body)
+        tag = "_" + hashlib.sha1(json.dumps(face).encode()).hexdigest()[:8] if face else ""
+        step, mesh = out / f"{body}.step", out / f"{body}{tag}.3mf"
         if not step.exists():
             _cli("exec", "--in", str(design), "file.export", json.dumps({"path": str(step), "bodies": [body]}))
-        if not mesh.exists():
+        if not mesh.exists() and face:
+            script = out / f"{body}{tag}.json"
+            script.write_text(json.dumps([
+                {"command": "body.print_face", "params": {"body": body, "point": list(face)}},
+                {"command": "file.export", "params": {"path": str(mesh), "bodies": [body], "lay_on_print_faces": True}}]))
+            _cli("run", str(script), "--in", str(design), "--quiet")
+        elif not mesh.exists():
             _cli("exec", "--in", str(design), "file.export",
                  json.dumps({"path": str(mesh), "bodies": [body], "lay_on_print_faces": True}))
         files[body] = (step, mesh)
+    unknown = set(print_faces or {}) - set(files)
+    assert not unknown, f"{sc.name}: print_faces names no such body: {', '.join(sorted(unknown))}"
     return files
 
 

@@ -48,6 +48,8 @@ EXPECTED = {
 # A new caliper reading in things/ then fails the build until the design is updated to match.
 SHARED = {}
 
+# If the app's save loses the print faces (the 3MF check says a body is "not on the bed"), name a point
+# on each body's bed face here: export_bodies(SC, print_faces={"Base": (50, 0, 0)})
 files = export_bodies(SC)
 assert files, f"{SC.name} has no bodies yet -- model it in SolidCraft and save"
 p = design_params(SC)  # read sizes from the design: p["name"].value (mm / radians)

@@ -71,6 +71,9 @@ it with numbers, show it.
   the cut (`timeline.reorder`), or cut again.
 - An `execute` batch step is `{"command": "execute", "params": {"command":
   id, "params": {...}}}`; a plain command id as the step is simpler.
+- The app's save can drop print faces (0.58: `body.print_faces` says set, the
+  saved file has none, so the 3MF check fails "not on the bed"). Give the part
+  script the points: `export_bodies(SC, print_faces={body: (x, y, z)})`.
 - Bare angle numbers are degrees in modelling commands, radians in camera
   settings.
 - `screenshot`, `documents`, `check_parameters` and `version` may be missing
