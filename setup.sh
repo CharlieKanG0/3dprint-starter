@@ -80,6 +80,10 @@ git config core.hooksPath .githooks
 git config merge.ours.driver true  # .gitattributes: your PROJECT.md/printer.py/BACKLOG keep your version on merges
 chmod +x .githooks/pre-commit
 ok "core.hooksPath = .githooks"
+if command -v solidcraft-cli >/dev/null 2>&1; then  # optional: parts designed in SolidCraft (.sc)
+  git config diff.solidcraft.textconv "solidcraft-cli textconv"
+  ok "SolidCraft found: git diff reads .sc designs as text"
+fi
 
 # --- 5. Smoke test -----------------------------------------------------------
 step "Smoke test: build every part and assembly headless"

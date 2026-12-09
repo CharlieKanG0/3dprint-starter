@@ -55,8 +55,13 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
    corrections. "Yes" to an either/or is not an answer -- ask which.
 6. **Record it:** set `CONFIRMED = "<letter> + <corrections> -- user, <date>"`
    in `layout.py`. Never before they answer.
-7. **Model it** from `parts/templates/part_template.py` (already copied by
-   `new.py`): every dimension a named parameter, ISO hardware from
+7. **Model it** in the route `new.py` picked (PROJECT.md "Default shape route",
+   else build123d; it prints which). build123d: fill in the copied
+   `parts/templates/part_template.py`. SolidCraft: build the bodies in the
+   `.sc` through SolidCraft's MCP tools while the owner watches the app -- in
+   assembled position, named, print faces set, guesses noted ASSUMED -- put
+   every number shared with `things/`/hardware in the part script's `SHARED`,
+   then run it (AGENTS.md "Viewing and checking"). Either way: every dimension a named parameter, ISO hardware from
    `common/hardware.py`, fits from `common/tolerances.py`, winding-safe profile
    extrusions (`extrude_x` / `extrude_y` / `extrude_z`) from `common/shapes.py`,
    fit checks for anything that moves, and `common/strength.py` load checks
