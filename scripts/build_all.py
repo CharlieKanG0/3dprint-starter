@@ -103,7 +103,13 @@ def staged_parts(files: list[str] | None = None) -> list[str]:
         files = subprocess.run(
             ["git", "diff", "--cached", "--name-only"], cwd=ROOT, capture_output=True, text=True, check=True
         ).stdout.split()
-    all_scripts_list = discover([])
+    # Only scripts git tracks or has staged: a part still being drafted (untracked) is not part of
+    # this commit, so it must not fail it (it would, before its design exists).
+    indexed = subprocess.run(
+        ["git", "ls-files", "--", "parts", "assemblies"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.split()
+    on_record = {ROOT / f for f in indexed}
+    all_scripts_list = [s for s in discover([]) if s in on_record]
     all_names = [s.stem for s in all_scripts_list]
 
     if any(f.startswith(REBUILD_ALL) for f in files):
