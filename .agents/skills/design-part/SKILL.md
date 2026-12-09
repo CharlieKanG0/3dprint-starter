@@ -57,8 +57,9 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
    in `layout.py`. Never before they answer.
 7. **Model it** in the route `new.py` picked (PROJECT.md "Default shape route",
    else build123d; it prints which). build123d: fill in the copied
-   `parts/templates/part_template.py`. SolidCraft: build the bodies in the
-   `.sc` through SolidCraft's MCP tools while the owner watches the app -- in
+   `parts/templates/part_template.py`. SolidCraft: follow `solidcraft.md`
+   (this folder) -- staged builds the owner watches, each checked by `expect` --
+   and build the bodies in the `.sc` through SolidCraft's MCP tools -- in
    assembled position, named, print faces set, guesses noted ASSUMED -- put
    every number shared with `things/`/hardware in the part script's `SHARED`,
    then run it (AGENTS.md "Viewing and checking"). Either way: every dimension a named parameter, ISO hardware from

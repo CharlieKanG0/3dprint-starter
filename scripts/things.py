@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ast
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -42,10 +43,23 @@ def values(path: Path) -> list[tuple[str, str, str, str]]:
     return out
 
 
+def scripts_on_record() -> list[Path]:
+    """Part, assembly and common scripts git tracks or has staged. A part still being drafted
+    (untracked) is left out, so it doesn't make the inventory stale for an unrelated commit;
+    staging it brings it in, and its own commit then regenerates the inventory."""
+    found = [*ROOT.glob("parts/*/*.py"), *ROOT.glob("assemblies/*/*.py"), *ROOT.glob("common/*.py")]
+    git = subprocess.run(["git", "ls-files", "--", "parts", "assemblies", "common"], cwd=ROOT,
+                         capture_output=True, text=True)
+    if git.returncode != 0:  # not a git checkout: every file counts
+        return found
+    indexed = {ROOT / p for p in git.stdout.splitlines()}
+    return [f for f in found if f in indexed]
+
+
 def users(name: str) -> list[str]:
     pat = re.compile(rf"\bthings\.{name}\b|from things import [^\n]*\b{name}\b")
     hits = set()
-    for f in [*ROOT.glob("parts/*/*.py"), *ROOT.glob("assemblies/*/*.py"), *ROOT.glob("common/*.py")]:
+    for f in scripts_on_record():
         if "templates" not in f.parts and pat.search(f.read_text()):
             hits.add(f.parent.name if f.parent.name not in ("common",) else f"common/{f.name}")
     return sorted(hits)

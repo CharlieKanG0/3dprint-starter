@@ -170,7 +170,9 @@ command), re-run `./setup.sh` (so `git diff` can read `.sc` files), let your
 agent drive SolidCraft with this folder allowed (Claude Code:
 `claude mcp add solidcraft -s user -- solidcraft-cli mcp --allow-path ~/3dprint`,
 then restart the agent), and in SolidCraft's Preferences > Assistant turn on
-"Let AI agents connect" and add this folder to its allowed folders. Details:
+"Let AI agents connect" and add this folder to its allowed folders, and under
+Preferences > AI > Agents through MCP turn on "Compact output" (shorter, cheaper
+agent replies). Open SolidCraft before starting the agent. Details:
 **[Designing a part](docs/designing.md#designing-in-solidcraft)**.
 
 ## What you get

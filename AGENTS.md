@@ -174,8 +174,10 @@ yours too.
   fix) into main and run `upstream.py backup` straight away: it is private,
   so back up without asking. `push` shares only what is on main, as a pull
   request on the starter (one `share` branch, updated on each push), never
-  straight to its main. The owner merges it on GitHub (merge commit or
-  rebase, not squash), then `pull` brings it back.
+  straight to its main. Its description follows `.github/pull_request_template.md`
+  (Summary, Evidence, Merge Danger): `push` fills in the commits, you fill in the
+  before/after evidence from real runs and the merge danger (`gh pr edit`). The owner
+  merges it on GitHub (merge commit or rebase, not squash), then `pull` brings it back.
 - Personal facts (your printer, material, vehicle, editor) go in `PROJECT.md`
   or `common/printer.py`, never into framework files.
 - `./venv/bin/python scripts/upstream.py status` shows workflow commits not
@@ -226,8 +228,9 @@ separate venv.
   the part script's `SHARED` dict (`assert_params`), since the design can't import them.
   `PARAM_<sc param>="<expr>"` sweeps it like any part. The owner watches the build live in the
   SolidCraft window (the app must be open with agents allowed before the first MCP call); still
-  finish with a plain run of the part script so the checked result opens in the viewer. Read the
-  `solidcraft-modeling` skill (`skill_reference`) before the first build of a session.
+  finish with a plain run of the part script so the checked result opens in the viewer. Before the
+  first SolidCraft call of a session, read `.agents/skills/design-part/solidcraft.md`: target the
+  `.sc` by path on every call, build in watched stages, check each with `expect`.
 - A design from another CAD app arrives as files: one STEP per printed piece in assembled position,
   one 3MF per piece laid on its print face. Check it with an assembly that loads them via
   `common/external.py` (`load_step`, `check_print_file`, `rotate_about` for joint positions,

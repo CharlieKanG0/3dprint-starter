@@ -140,6 +140,11 @@ checks it with that value and writes nothing.
   into its own recovery folder.
 - In SolidCraft, open Preferences > Assistant, turn on "Let AI agents
   connect", and add this folder to the allowed folders.
+- In SolidCraft, turn on Preferences > AI > Agents through MCP > "Compact
+  output". The agent's conversation with SolidCraft gets shorter, so it costs
+  less and goes faster.
+- Open SolidCraft before you start the agent, so it builds in the window you
+  can see from its first step.
 - Optionally, give SolidCraft's Assistant a short brief with your
   measurements and house rules in its instructions box. Keep the brief next to
   your designs so it's easy to update.
