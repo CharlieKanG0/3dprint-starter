@@ -174,8 +174,10 @@ yours too.
   fix) into main and run `upstream.py backup` straight away: it is private,
   so back up without asking. `push` shares only what is on main, as a pull
   request on the starter (one `share` branch, updated on each push), never
-  straight to its main. The owner merges it on GitHub (merge commit or
-  rebase, not squash), then `pull` brings it back.
+  straight to its main. Its description follows `.github/pull_request_template.md`
+  (Summary, Evidence, Merge Danger): `push` fills in the commits, you fill in the
+  before/after evidence from real runs and the merge danger (`gh pr edit`). The owner
+  merges it on GitHub (merge commit or rebase, not squash), then `pull` brings it back.
 - Personal facts (your printer, material, vehicle, editor) go in `PROJECT.md`
   or `common/printer.py`, never into framework files.
 - `./venv/bin/python scripts/upstream.py status` shows workflow commits not

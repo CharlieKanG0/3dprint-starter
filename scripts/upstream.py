@@ -63,7 +63,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 FRAMEWORK = (
-    ".agents/", ".claude/", ".githooks/", ".vscode/", "common/", "docs/", "scripts/",
+    ".agents/", ".claude/", ".github/", ".githooks/", ".vscode/", "common/", "docs/", "scripts/",
     "parts/templates/", "parts/shower_mount/", "assemblies/templates/",
     "AGENTS.md", "CLAUDE.md", "README.md", "setup.sh", "requirements.txt", "requirements-viewer.txt",
     ".python-version", ".gitignore", ".gitattributes", "exports/.gitkeep",
@@ -407,6 +407,9 @@ def cmd_push() -> int:
                          + [f"- {git('log', '-1', '--format=%s', c)}" for c in published]
                          + ["", "Merge with **Create a merge commit** or **Rebase and merge** (not Squash), so "
                             "`upstream.py` recognises the commits as shared."])
+        template = ROOT / ".github" / "pull_request_template.md"
+        if template.exists() and "## Evidence" in template.read_text():  # Summary = the commits; the rest to fill in
+            body = "## Summary\n\n" + body + "\n\n## Evidence" + template.read_text().split("## Evidence", 1)[1]
         title = git("log", "-1", "--format=%s", published[0]) if len(published) == 1 else \
             f"Workflow: {len(published)} changes"
         out = subprocess.run(["gh", "pr", "create", "-R", slug, "--base", "main", "--head", share_branch(),
@@ -414,6 +417,7 @@ def cmd_push() -> int:
         if out.returncode != 0:
             sys.exit(f"pushed '{share_branch()}' but could not open the pull request:\n{out.stderr.strip()}")
         print(f"opened a pull request: {out.stdout.strip()}")
+        print("fill in its Evidence and Merge Danger (gh pr edit, or on GitHub) before asking for a merge")
     else:
         print(f"pushed '{share_branch()}'. Open the pull request: https://github.com/{slug}/compare/main...{share_branch()}")
     print("once it is merged on GitHub: ./venv/bin/python scripts/upstream.py pull")

@@ -99,7 +99,9 @@ to everyone:
   finish the change on its branch, merge it into your `main` and back it
   up: only what is on `main` is shared. Then
   `./venv/bin/python scripts/upstream.py status` shows what's ready to share,
-  and `push` opens a **pull request** on the shared toolbox. Nothing reaches
+  and `push` opens a **pull request** on the shared toolbox. Its description
+  follows a set layout: what changed, proof it works (before and after), and
+  how risky it is to merge. The agent fills it in. Nothing reaches
   its `main` until you merge that pull request on GitHub (choose "Create a
   merge commit" or "Rebase and merge", not "Squash"); then `pull` brings it
   back here. Only toolbox files are ever sent. If a change mixes toolbox
