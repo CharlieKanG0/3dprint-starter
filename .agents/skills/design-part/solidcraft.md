@@ -67,6 +67,8 @@ it with numbers, show it.
 
 ## Traps met here
 
+- `batch {"path"}` reads only folders the agent may use: this repo, so put step files in `exports/`.
+- Edge and face picks (`edges: [[x,y,z]]`) take plain numbers; an expression is refused.
 - A `join` placed after a hole is cut fills the hole back in: order it before
   the cut (`timeline.reorder`), or cut again.
 - An `execute` batch step is `{"command": "execute", "params": {"command":

@@ -39,6 +39,9 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
    (`"existing"`, `"feature"`, `"part"`, `"cutout"`, `"hardware"`, `"carried"`,
    `"guide"` -- never draw printed holes or drains in red `"hardware"`).
    Before finalizing candidates, check:
+   - **Earlier versions:** read every part on file that did this job -- geometry, checks and backlog
+     notes -- and record in `EARLIER` (`layout.py`) what each feature was *for*, kept or dropped + why.
+     Show the user the dropped ones beside the sketch. "Fresh design" frees the shape; the lessons carry over.
    - **Bed face:** keep large flat parts flush on `Z = 0` (never add small
      underside lugs that float the whole base onto supports).
    - **Drains:** for outdoor recessed pockets, verify every drain hole opens
@@ -71,9 +74,10 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
      ears, hooks, latches, pawls) in bed orientation so it lies flush on `Z = 0`
      or transitions at `<= 45°`, and assert minimum `Z ≈ 0` bed contact area on
      small flat-printed parts so floating sub-features never slip past `min.Z == 0`.
-   - **Vibration retention:** for vehicle/outdoor quick-release pins and latches,
-     check vibration retention (snap-click detent, hard stop, or keeper) alongside
-     static load strength, and assert a positive mid-travel detent overlap plus
+   - **Vibration retention:** on a vehicle or outdoors, name what still holds if each
+     knob, thread or clamp shakes loose (a second clamp, a hard stop, a keeper, a
+     safety cord). For quick-release pins and latches, check that retention
+     (snap-click detent, hard stop, or keeper) alongside static load strength, and assert a positive mid-travel detent overlap plus
      hard-stop collision beyond travel limits.
    When a part uses reusable store-bought hardware (clamping knobs, locking pins,
    latches, straps), save it once in `things/<name>.py` with a `build_*()`

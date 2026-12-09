@@ -50,7 +50,9 @@ will design in a little extra room for adjustment.
 
 Before modelling anything, the agent draws two or three **sketches**, labelled
 A, B and C. They're flat diagrams with real sizes, showing where the part
-sits and how it works. It recommends one and explains the trade-offs.
+sits and how it works. It recommends one and explains the trade-offs. If you
+already have a part that did the same job, it also tells you which of the old
+one's features the new one leaves out, so nothing disappears quietly.
 
 - **Reply with a letter.** *"B."*
 - **Or a letter plus changes.** *"B, but put the knob on the other side."*

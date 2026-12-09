@@ -89,7 +89,9 @@ walks the whole loop.
    the user only for what none of those give, say what you tried, and source
    each number in `notes()` (datasheet / retailer spec / measured). Reference
    photos settle orientation, so read the installed-state photo before the
-   first line of geometry. A new mechanism mid-design (a different joint,
+   first line of geometry. When an earlier part did the same job, record in
+   `EARLIER` (`layout.py`) what each of its features was for, kept or dropped;
+   the part won't build while it is empty. A new mechanism mid-design (a different joint,
    lock, or way to fold) goes back to this step: sketch lettered options,
    don't just code one.
 1. Fill in `parts/<name>/<name>.py` (from `parts/templates/part_template.py`,

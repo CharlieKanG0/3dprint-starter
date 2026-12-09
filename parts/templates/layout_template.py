@@ -28,6 +28,13 @@ from common.sketch import Sketch
 # (common/verify.py require_layout).
 CONFIRMED = ""
 
+# What earlier parts for the same job did (the version this replaces, a sibling), so a redesign drops
+# nothing by accident: each feature by what it is FOR, kept or dropped + why. "none" if there is no such
+# part. "Start fresh" drops the old shape, not the old lessons; the user sees the dropped ones with the
+# sketch. The part script refuses to build while this is empty.
+#   e.g. "old_mount: clamp so it can't shake loose -- kept; end stop -- dropped, the joint can't reach it"
+EARLIER = ""
+
 # What this part is waiting on, in one line, kept current until it is printed and fit-checked: the
 # user's letter, a measurement, a test print ("" when nothing). build_all prints it, so a new session
 # sees where the part stopped. Mirror it as "Waiting on:" in the part's parts/BACKLOG.md line.

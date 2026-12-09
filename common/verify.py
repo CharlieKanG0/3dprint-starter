@@ -48,6 +48,12 @@ def layout_down(folder) -> str | None:
     return _layout_str(folder, "DOWN")
 
 
+def layout_earlier(folder) -> str | None:
+    """The EARLIER string in <folder>/layout.py: what earlier parts for the same job did, each thing kept or
+    dropped (with why), or "none". None while it is empty, or for a layout older than the rule."""
+    return _layout_str(folder, "EARLIER")
+
+
 def layout_pending(folder) -> bool:
     """True while <folder>/layout.py has a CONFIRMED line that is still empty: sketches drawn, the
     user's letter not in yet. (A part from before the sketch rule, with no CONFIRMED line, is not pending.)"""
@@ -93,6 +99,11 @@ def require_layout(script: str, exempt: str | None = None) -> None:
         assert confirmed.strip()[:1].upper() in letters, (
             f"{name}: CONFIRMED must start with the letter of a drawn candidate ({', '.join(letters)}), "
             f"got {confirmed.strip()[:30]!r} -- {step0}.")
+    # A redesign may drop a feature, but never silently: no check can fail for a feature nobody drew.
+    assert "\nEARLIER" not in "\n" + layout.read_text() or layout_earlier(folder), (
+        f"{name}: EARLIER is empty in layout.py. Look for earlier parts doing the same job (parts/, parts/BACKLOG.md), "
+        f"list what each feature of theirs was for, kept or dropped + why, and show the user the dropped ones. "
+        f'No earlier part: EARLIER = "none".')
 
 
 @dataclass(frozen=True)

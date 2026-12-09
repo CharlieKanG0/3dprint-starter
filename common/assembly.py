@@ -57,8 +57,12 @@ GLTF_ANGULAR_DEFLECTION = 0.2
 
 
 def _cache_key(script: Path) -> str:
-    h = hashlib.sha1(script.read_bytes())
-    for f in sorted((ROOT / "common").glob("*.py")):
+    """Everything a part is built from, so a change to any of it rebuilds it: its folder's scripts,
+    SolidCraft designs and downloaded meshes (not the files it exports itself), common/ and things/."""
+    inputs = [f for f in script.parent.rglob("*") if f.suffix in (".py", ".sc")
+              or f.suffix in (".3mf", ".stl") and not f.name.startswith(script.stem)]
+    h = hashlib.sha1()
+    for f in sorted(inputs) + sorted((ROOT / "common").glob("*.py")) + sorted((ROOT / "things").glob("*.py")):
         h.update(f.read_bytes())
     for k in sorted(k for k in os.environ if k.startswith("PARAM_")):
         h.update(f"{k}={os.environ[k]}".encode())
@@ -68,8 +72,8 @@ def _cache_key(script: Path) -> str:
 def load_part(part: str, step: str | None = None) -> Shape:
     """Geometry of one exported STEP of a part, built fresh from its current script.
 
-    The part script runs in render mode into a cache directory keyed on its
-    source, common/, and any PARAM_* overrides -- so the assembly never shows a
+    The part script runs in render mode into a cache directory keyed on what it is
+    built from (`_cache_key`) and any PARAM_* overrides -- so the assembly never shows a
     stale committed .step, and the committed one is never rewritten. `step` is
     the exported file's stem for multi-variant parts (default: the part name).
     """
