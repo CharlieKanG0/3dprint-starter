@@ -244,6 +244,15 @@ separate venv.
 
 ## House rules
 
+- **Two goals shape every part: organic form and strength for its weight.** The load path decides
+  the outline, so one shape serves both. *Organic*: walls taper from where the load is held to where
+  it arrives, sections flow into each other through large blends (5+ mm where there is room) or
+  lofts, outlines are arcs and splines; flats and sharp corners stay where something mates, seals,
+  clicks or sits on the bed. *Strength for weight*: put material where `common/strength.py` says the
+  stress is and take it out elsewhere (tapers, arches, ribs, windows, hollow sections); double-sided
+  support before thicker walls. Finish by reporting grams (`weigh`) beside the lowest safety factor;
+  `check_safety` marks a section past 3x the needed factor "overbuilt": slim it, or say what it is
+  sized by instead (a fit, a print minimum, stiffness).
 - **Never fuse faces that coincide, and chamfer before adding bosses.** A boss
   fused onto a plate with the *same radius* as the plate's rounded end (two
   cylinder walls on one surface) gives an **invalid** solid: it still shows one

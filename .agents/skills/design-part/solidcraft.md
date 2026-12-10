@@ -29,7 +29,8 @@ it with numbers, show it.
 4. **Block out first.** The first build stage is every body as plain
    primitives (box, cylinder) at true size and position, so the owner sees
    the whole part within minutes. Parameters go in that same first batch.
-   Details (holes, pockets, teeth, chamfers) follow as one stage each.
+   Details (holes, pockets, teeth, chamfers) follow as one stage each, then the
+   shape pass (AGENTS.md "House rules": organic form, strength for weight).
 5. **Build each stage in one `batch`** with `"verbose": false` and an
    `"expect": {"volume_mm3": ..., "bodies": ..., "bbox": ...}` from step 3: the
    reply then carries the check, with no separate `measure`. Run a risky

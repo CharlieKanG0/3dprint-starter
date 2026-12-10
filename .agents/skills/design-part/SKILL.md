@@ -50,6 +50,8 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
      unused Z headroom under carried objects for tapered ribs/arches ($h^3$
      stiffness) or a continuous bottom shear web for twist resistance and bed
      adhesion.
+   - **Organic form, strength for weight** (AGENTS.md "House rules"): draw the outline along the load
+     path -- tapered, arched, blended -- so the owner picks a shape and not a stack of boxes.
    Run `layout.py`.
 4. **Look at the sketch yourself** (macOS: `qlmanage -t -s 1200 -o <dir> layout.svg`,
    then read the PNG). Fix overlapping labels and anything wrong. Open it for
@@ -74,6 +76,9 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
      ears, hooks, latches, pawls) in bed orientation so it lies flush on `Z = 0`
      or transitions at `<= 45°`, and assert minimum `Z ≈ 0` bed contact area on
      small flat-printed parts so floating sub-features never slip past `min.Z == 0`.
+   - **Shape pass:** once the mechanism checks pass on blocks, do one pass on form (taper, blend, hollow,
+     arch each body), then re-run every check. Done when each remaining sharp edge, flat slab and "overbuilt"
+     line has a reason.
    - **Vibration retention:** on a vehicle or outdoors, name what still holds if each
      knob, thread or clamp shakes loose (a second clamp, a hard stop, a keeper, a
      safety cord). For quick-release pins and latches, check that retention
@@ -93,7 +98,7 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
    clickable `http://localhost:<port>/viewer` links in chat replies (opening a
    fresh tab shows only the blank default logo). Compare with the photos, and
    render (`scripts/render.py <name>`) on a first build.
-9. **Report**: what was built, what the checks cover, every ASSUMED value,
+9. **Report**: what was built, its weight in grams and lowest safety factor, what the checks cover, every ASSUMED value,
    hardware to buy, what to print first to test (a short slice through a fitting
    feature: `export_mesh(meshmod.test_piece(part, ...))`), concrete print
    settings tuned for the chosen material (wall loops, fast 3D infill like

@@ -74,6 +74,10 @@ The model opens in a viewer (an Orca tab, VS Code, or your browser):
 - Look for anything that doesn't match the real world: a knob that would hit
   the wall, a hole facing the wrong way, a part that looks too thin.
 
+The agent aims for two things on every part: smooth, flowing shapes that
+follow the way the load travels, and as much strength as it can get for the
+weight. It tells you what each part weighs and how strong it is.
+
 Say what you see in plain words: *"the knob is on the wrong side"*, *"can the
 arm be thicker?"*
 
