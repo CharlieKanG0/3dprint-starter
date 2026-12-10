@@ -84,6 +84,13 @@ it with numbers, show it.
   through `call_command`, and the part script's viewer or `scripts/render.py`
   to see the model.
 
+- Setting many parameters costs ~50 tokens of reply each, `verbose` or not: add only the new ones,
+  and change only those whose value changed. A rebuild for a new layout reuses the rest.
+- Fillet a root or spline edge before the cuts and teeth land on it: `timeline.roll_to {"feature":
+  ...}`, fillet, `timeline.roll_to_end`. The error names the largest radius that builds.
+- A shape trimmed by a revolved "bell" (a fork, a pedestal): model blocky, then `solid.combine`
+  `intersect` with the revolve. One spline profile sets the form; `sketch.move_points` reshapes it.
+
 ## Settings that cut every reply (owner's machine, once)
 
 - SolidCraft: Preferences > AI > Agents through MCP > **Compact output**:

@@ -155,9 +155,21 @@ def assert_bbox(part, size: tuple[float, float, float], tol: float = 0.01, on_be
         assert abs(bb.min.Z) <= tol, f"part's lowest point is Z={bb.min.Z:.3f}, expected 0 (print bed)"
 
 
+def volume(shape) -> float:
+    """Volume in mm^3, integrated to a tolerance. `Shape.volume` uses a fixed coarse integration that
+    reads ~10% off on a body with a long spline outline (an organic plate)."""
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+
+    props = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape.wrapped, props, 1e-6)
+    return props.Mass()
+
+
 def assert_volume(part, lo: float, hi: float) -> None:
     """A bad boolean often changes volume by an amount that's obvious at a glance."""
-    assert lo < part.volume < hi, f"volume {part.volume:.0f} mm^3 outside the expected {lo:.0f}-{hi:.0f}"
+    v = volume(part)
+    assert lo < v < hi, f"volume {v:.0f} mm^3 outside the expected {lo:.0f}-{hi:.0f}"
 
 
 def assert_holes(part, radius: float, positions: list[tuple[float, float]], tol: float = 0.01) -> None:

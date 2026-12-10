@@ -24,7 +24,7 @@ from build123d import Axis, Location, Shape, import_step
 from common import printer
 from common.assembly import overlap_volume
 from common.project import ROOT
-from common.verify import assert_single_solid
+from common.verify import assert_single_solid, volume
 
 BED_TOL = 0.05  # mm: a laid-flat mesh's lowest point must be this close to Z = 0
 
@@ -45,7 +45,7 @@ def load_step(path) -> Shape:
     solid = solids[0] if len(solids) == 1 else shape
     assert_single_solid(solid)
     bb = solid.bounding_box()
-    print(f"{p.name}: 1 valid solid, {solid.volume:.0f} mm^3, "
+    print(f"{p.name}: 1 valid solid, {volume(solid):.0f} mm^3, "
           f"{bb.size.X:.1f} x {bb.size.Y:.1f} x {bb.size.Z:.1f} mm")
     return solid
 
