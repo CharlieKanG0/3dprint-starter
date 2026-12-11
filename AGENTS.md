@@ -89,7 +89,12 @@ walks the whole loop.
    the user only for what none of those give, say what you tried, and source
    each number in `notes()` (datasheet / retailer spec / measured). Reference
    photos settle orientation, so read the installed-state photo before the
-   first line of geometry. A new mechanism mid-design (a different joint,
+   first line of geometry. When an earlier part did the same job, record in
+   `EARLIER` (`layout.py`) what each of its features was for, kept or dropped;
+   the part won't build while it is empty. Likewise `MOVES`: each motion the
+   part must give, at least two places it could happen (where it mounts; a
+   fastener already there), and which candidate uses which -- candidates differ
+   in structure, not only in how a joint locks. A new mechanism mid-design (a different joint,
    lock, or way to fold) goes back to this step: sketch lettered options,
    don't just code one.
 1. Fill in `parts/<name>/<name>.py` (from `parts/templates/part_template.py`,
@@ -111,8 +116,11 @@ walks the whole loop.
    PNGs in `exports/`; read them) and compare it to the reference photos
    before refining. A wrong shape caught here costs one build; caught after
    the details are in, it costs all of them.
-5. Once a part has been printed and test-fit, move its backlog line from
-   "Backlog" to "Done" in `parts/BACKLOG.md`.
+5. When files go to the slicer for a real print, mark them as the part's next
+   version: `./venv/bin/python scripts/printed.py <name> "<material, which pieces>"`
+   (a tag, `<name>/v1`, on the committed files; `backup` keeps it). Once a part has
+   been printed and test-fit, move its backlog line from "Backlog" to "Done" in
+   `parts/BACKLOG.md`.
 
 ### Modifying a downloaded model
 
@@ -170,7 +178,7 @@ yours too.
   commits, as a pull request. With no `origin` yet, the work exists on one
   computer: offer `upstream.py private` once.
 - **The loop: branch -> your main -> `backup` -> `push` (pull request) ->
-  owner merges -> `pull` -> `backup`** (diagram in `docs/sharing.md`). Merge a finished branch (a part or a
+  owner merges -> `release` -> `pull` -> `backup`** (diagram in `docs/sharing.md`). Merge a finished branch (a part or a
   fix) into main and run `upstream.py backup` straight away: it is private,
   so back up without asking. `push` shares only what is on main, as a pull
   request on the starter (one `share` branch, updated on each push), never
@@ -178,6 +186,8 @@ yours too.
   (Summary, Evidence, Merge Danger): `push` fills in the commits, you fill in the
   before/after evidence from real runs and the merge danger (`gh pr edit`). The owner
   merges it on GitHub (merge commit or rebase, not squash), then `pull` brings it back.
+  Each pull request is the starter's next version (v1, v2...): `push` writes its entry
+  in `CHANGELOG.md`, and `release` makes it a GitHub release once merged.
 - Personal facts (your printer, material, vehicle, editor) go in `PROJECT.md`
   or `common/printer.py`, never into framework files.
 - `./venv/bin/python scripts/upstream.py status` shows workflow commits not
@@ -242,6 +252,16 @@ separate venv.
 
 ## House rules
 
+- **Two goals shape every part: organic form and strength for its weight.** The load path decides
+  the outline, so one shape serves both. *Organic*: walls taper from where the load is held to where
+  it arrives, sections flow into each other through large blends (5+ mm where there is room) or
+  lofts, outlines are arcs and splines, every curve oriented to print without supports; flats and
+  sharp corners stay where something mates, seals, clicks or sits on the bed. `PROJECT.md` names the
+  owner's preferred style. *Strength for weight*: put material where `common/strength.py` says the
+  stress is and take it out elsewhere (tapers, arches, ribs, windows, hollow sections); double-sided
+  support before thicker walls. Finish by reporting grams (`weigh`) beside the lowest safety factor;
+  `check_safety` marks a section past 3x the needed factor "overbuilt": slim it, or say what it is
+  sized by instead (a fit, a print minimum, stiffness).
 - **Never fuse faces that coincide, and chamfer before adding bosses.** A boss
   fused onto a plate with the *same radius* as the plate's rounded end (two
   cylinder walls on one surface) gives an **invalid** solid: it still shows one

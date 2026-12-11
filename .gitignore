@@ -4,6 +4,10 @@ venv
 __pycache__/
 *.pyc
 
+# SolidCraft: its own backup of each save, and its open-file lock
+*.sc.bak
+.~*.sc.lock
+
 # Renders, viewer logs, assembly cache -- regenerated on demand.
 exports/*
 !exports/.gitkeep

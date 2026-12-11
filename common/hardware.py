@@ -77,6 +77,14 @@ FENDER_WASHER: dict[str, WasherSpec] = {
     "M10": WasherSpec(inner_dia=10.5, outer_dia=30.0, thickness=2.5),
 }
 
+# DIN 127 B split spring washers, under a knob or nut that clamps plastic: they take up some of the
+# creep. They slow loosening, they don't stop it -- pair them with a hard stop or a safety cord.
+SPRING_WASHER: dict[str, WasherSpec] = {
+    "M5": WasherSpec(inner_dia=5.1, outer_dia=9.2, thickness=1.2),
+    "M6": WasherSpec(inner_dia=6.1, outer_dia=11.8, thickness=1.6),
+    "M8": WasherSpec(inner_dia=8.1, outer_dia=14.8, thickness=2.0),
+}
+
 # ISO 4017 hex-head bolt heads, for a pocket that captures the head so the bolt
 # can't spin (thickness = head height).
 HEX_HEAD: dict[str, HexNutSpec] = {

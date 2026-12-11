@@ -50,7 +50,16 @@ will design in a little extra room for adjustment.
 
 Before modelling anything, the agent draws two or three **sketches**, labelled
 A, B and C. They're flat diagrams with real sizes, showing where the part
-sits and how it works. It recommends one and explains the trade-offs.
+sits and how it works. It recommends one and explains the trade-offs. If you
+already have a part that did the same job, it also tells you which of the old
+one's features the new one leaves out, so nothing disappears quietly.
+
+For a part that moves or adjusts, the agent first asks how you use it (how
+often you change it, by hand or with a tool) and lists every place each
+movement could happen, including where the part bolts on. So the options
+differ in how the part works, not just in how a joint locks. If you turn one
+down as too big, it says which feature causes the size before cutting
+anything, so the parts you liked stay.
 
 - **Reply with a letter.** *"B."*
 - **Or a letter plus changes.** *"B, but put the knob on the other side."*
@@ -71,6 +80,10 @@ The model opens in a viewer (an Orca tab, VS Code, or your browser):
   slider at the bottom of the viewer to watch how parts slide, fold, or lock.
 - Look for anything that doesn't match the real world: a knob that would hit
   the wall, a hole facing the wrong way, a part that looks too thin.
+
+The agent aims for two things on every part: smooth, flowing shapes that
+follow the way the load travels, and as much strength as it can get for the
+weight. It tells you what each part weighs and how strong it is.
 
 Say what you see in plain words: *"the knob is on the wrong side"*, *"can the
 arm be thicker?"*

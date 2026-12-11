@@ -32,18 +32,20 @@ class PrintedStrength:
     in_layer: float  # MPa, tensile, along the printed layers
     across_layers: float  # MPa, tensile, across the layer bond (Z for a part printed flat)
     softens_c: float  # deg C, roughly where it starts to sag under load (HDT, ASSUMED)
+    density: float = 1.1  # g/cm^3, solid (typical datasheet)
 
 
 MATERIALS: dict[str, PrintedStrength] = {
-    "PETG": PrintedStrength(in_layer=40.0, across_layers=20.0, softens_c=70.0),
-    "PETG-CF": PrintedStrength(in_layer=45.0, across_layers=15.0, softens_c=75.0),
-    "ASA": PrintedStrength(in_layer=35.0, across_layers=18.0, softens_c=90.0),
-    "ASA-CF": PrintedStrength(in_layer=40.0, across_layers=15.0, softens_c=95.0),
+    "PETG": PrintedStrength(in_layer=40.0, across_layers=20.0, softens_c=70.0, density=1.27),
+    "PETG-CF": PrintedStrength(in_layer=45.0, across_layers=15.0, softens_c=75.0, density=1.25),
+    "ASA": PrintedStrength(in_layer=35.0, across_layers=18.0, softens_c=90.0, density=1.07),
+    "ASA-CF": PrintedStrength(in_layer=40.0, across_layers=15.0, softens_c=95.0, density=1.09),
 }
 
 # Printed plastic creeps, has voids, and a parked car can reach 60+ C inside: keep 4x below the
 # room-temperature strength by default.
 DEFAULT_SAFETY = 4.0
+OVERBUILT = 3.0  # a section this many times past the factor it needs is carrying weight it doesn't use
 
 
 def bending_stress(force: float, lever: float, width: float, thickness: float) -> float:
@@ -74,9 +76,19 @@ def check_safety(name: str, stress: float, material: str, across_layers: bool, n
     strength = m.across_layers if across_layers else m.in_layer
     sf = strength / stress if stress > 0 else float("inf")
     way = "across layers" if across_layers else "along layers"
-    print(f"strength: {name}: {stress:.1f} MPa {way} vs {strength:.0f} -> safety factor {sf:.1f} (need {need:.0f})")
+    heavy = ", overbuilt: slim it or say what sizes it" if sf > OVERBUILT * need else ""
+    print(f"strength: {name}: {stress:.1f} MPa {way} vs {strength:.0f} -> safety factor {sf:.1f} (need {need:.0f}{heavy})")
     assert sf >= need, f"{name}: safety factor {sf:.1f} < {need} -- thicken it or change the load path"
     return sf
+
+
+def weigh(volumes: dict[str, float], material: str) -> float:
+    """Print what each printed body (name -> mm^3) weighs if solid, and the total; returns total grams.
+    An upper bound: infill makes the real print lighter."""
+    grams = {k: v / 1000.0 * MATERIALS[material].density for k, v in volumes.items()}
+    total = sum(grams.values())
+    print(f"weight ({material}, solid): " + ", ".join(f"{k} {g:.0f} g" for k, g in grams.items()) + f" = {total:.0f} g")
+    return total
 
 
 def clamp_from_torque(torque_nm: float, bolt_d: float, nut_factor: float = 0.2) -> float:

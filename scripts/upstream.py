@@ -6,6 +6,7 @@ starter, and pull its updates -- without ever sharing your parts.
     ./venv/bin/python scripts/upstream.py backup   # push your main, every branch and the notes to it
     ./venv/bin/python scripts/upstream.py push     # propose your main's FRAMEWORK commits as a pull request on the starter
     ./venv/bin/python scripts/upstream.py pull     # merge the starter's main into your current branch
+    ./venv/bin/python scripts/upstream.py release  # after the owner merges: mark the starter's new version on GitHub
     ./venv/bin/python scripts/upstream.py setup <url>   # one time, in a repo that started from the starter
     ./venv/bin/python scripts/upstream.py mark          # set the sync point to HEAD (after connecting histories)
     ./venv/bin/python scripts/upstream.py check-commit  # pre-commit: refuse a commit that mixes the two kinds
@@ -24,8 +25,13 @@ Two remotes, two rules:
 - the starter (cad.upstream, default "upstream") gets only framework commits, as a pull request.
 
 The flow: work on a branch -> merge it into YOUR main -> `backup` -> `push` -> the owner merges the
-pull request on GitHub -> `pull` brings it back -> `backup`. Only what is on your main is ever shared,
+pull request on GitHub -> `release` -> `pull` brings it back -> `backup`. Only what is on your main is ever shared,
 so a half-done branch can't leak out, and nothing reaches the starter's main without a review.
+
+Versions: each pull request `push` opens is the starter's next version (v1, v2, ...). `push` adds its
+entry to the starter's CHANGELOG.md, newest first, listing the commits it shares; once the owner merges
+it, `release` turns that entry into a GitHub release (and its tag, vN). `status` says which version the
+starter is on.
 
 How `push` works: it takes your main's commits that the starter doesn't have yet, oldest
 first, and replays them onto the starter's main in a scratch checkout -- a framework-only
@@ -58,6 +64,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,13 +73,18 @@ FRAMEWORK = (
     ".agents/", ".claude/", ".github/", ".githooks/", ".vscode/", "common/", "docs/", "scripts/",
     "parts/templates/", "parts/shower_mount/", "assemblies/templates/",
     "AGENTS.md", "CLAUDE.md", "README.md", "setup.sh", "requirements.txt", "requirements-viewer.txt",
-    ".python-version", ".gitignore", ".gitattributes", "exports/.gitkeep",
+    ".python-version", ".gitignore", ".gitattributes", "exports/.gitkeep", "CHANGELOG.md",
 )
 YOURS = ("PROJECT.md", "common/printer.py", "parts/BACKLOG.md", ".claude/settings.local.json", ".upstream-private",
          "things/")  # things/: your platform, boards, rails... (but see FRAMEWORK_IN_YOURS)
 FRAMEWORK_IN_YOURS = ("things/__init__.py", "things/templates/")  # the convention itself is shared
 NOTES = "cad-shared"  # refs/notes/cad-shared: local commit -> patch id of its copy on the starter (backed up, never shared)
 PRIVATE_LIST = ROOT / ".upstream-private"  # optional: more of your own paths, one per line ("dir/" for a folder)
+CHANGELOG = "CHANGELOG.md"  # the starter's versions, newest first; `push` writes each entry
+CHANGELOG_HEAD = ("# Changelog\n\nEach version is one batch of workflow changes merged into the starter, newest first.\n"
+                  "`scripts/upstream.py push` writes the entry into its pull request; once that is merged,\n"
+                  "`scripts/upstream.py release` marks the version on GitHub.\n")
+VERSION_RE = re.compile(r"^## v(\d+)\b", re.M)
 
 
 def _matches(path: str, patterns) -> bool:
@@ -218,6 +230,29 @@ def subject(sha: str) -> str:
     return git("log", "-1", "--format=%h %s", sha)
 
 
+def starter_version(up: str) -> str | None:
+    """The newest version in the starter's CHANGELOG.md ("v3"), or None before the first."""
+    m = VERSION_RE.search(git("show", f"{up}/main:{CHANGELOG}", check=False))
+    return f"v{m.group(1)}" if m else None
+
+
+def _changelog_add(wt: Path, published: list[str]) -> str:
+    """Add the next version's entry, listing `published`, to CHANGELOG.md in the starter checkout `wt`,
+    commit it there, and return the version ("v4")."""
+    path = wt / CHANGELOG
+    text = path.read_text() if path.exists() else CHANGELOG_HEAD
+    m = VERSION_RE.search(text)
+    version = f"v{int(m.group(1)) + 1 if m else 1}"
+    items = [re.sub(r"^workflow:\s*", "", git("log", "-1", "--format=%s", c)) for c in published]
+    entry = f"## {version} -- {date.today().isoformat()}\n\n" + "".join(f"- {s}\n" for s in items) + "\n"
+    text = text[:m.start()] + entry + text[m.start():] if m else text.rstrip("\n") + "\n\n" + entry
+    path.write_text(text.rstrip("\n") + "\n")
+    subprocess.run(["git", "add", CHANGELOG], cwd=wt, check=True)
+    subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", f"workflow: changelog for {version}"],
+                   cwd=wt, check=True)
+    return version
+
+
 def cmd_status() -> int:
     up = remote()
     git("fetch", "-q", up)
@@ -236,6 +271,10 @@ def cmd_status() -> int:
     pr = open_pr(github_slug(up))
     if pr:
         print(f"open pull request (merge it on GitHub, then `pull`): {pr}")
+    version = starter_version(up)
+    if version:
+        released = git("ls-remote", "--tags", up, f"refs/tags/{version}", check=False)
+        print(f"starter version: {version}" + ("" if released else "  (merged, not released yet: run `release`)"))
     behind = git("rev-list", "--count", f"HEAD..{up}/main")
     print(f"starter commits not merged here yet: {behind}" + ("  (run `pull`)" if behind != "0" else ""))
     _backup_status()
@@ -393,6 +432,8 @@ def cmd_push() -> int:
                     copy = subprocess.run(["git", "show", "--format=", "HEAD"], cwd=wt, capture_output=True, text=True)
                     git("notes", f"--ref={NOTES}", "add", "-f", "-m", patch_id(copy.stdout), c)
             if published:  # one branch, rewritten each time: an open pull request just updates
+                version = _changelog_add(wt, published)
+                print(f"this is the starter's {version} (entry added to {CHANGELOG})")
                 subprocess.run(["git", "push", "--force", up, f"HEAD:refs/heads/{share_branch()}"], cwd=wt, check=True)
         finally:
             git("worktree", "remove", "--force", str(wt), check=False)
@@ -403,15 +444,16 @@ def cmd_push() -> int:
     if pr:
         print(f"updated the open pull request: {pr}")
     elif shutil.which("gh"):
-        body = "\n".join([f"Workflow changes ({len(published)} commit(s)), proposed with `scripts/upstream.py push`:", ""]
+        body = "\n".join([f"**{version}**: workflow changes ({len(published)} commit(s)), proposed with "
+                          f"`scripts/upstream.py push`; its {CHANGELOG} entry is in this pull request:", ""]
                          + [f"- {git('log', '-1', '--format=%s', c)}" for c in published]
                          + ["", "Merge with **Create a merge commit** or **Rebase and merge** (not Squash), so "
                             "`upstream.py` recognises the commits as shared."])
         template = ROOT / ".github" / "pull_request_template.md"
         if template.exists() and "## Evidence" in template.read_text():  # Summary = the commits; the rest to fill in
             body = "## Summary\n\n" + body + "\n\n## Evidence" + template.read_text().split("## Evidence", 1)[1]
-        title = git("log", "-1", "--format=%s", published[0]) if len(published) == 1 else \
-            f"Workflow: {len(published)} changes"
+        title = f"{version}: " + (git("log", "-1", "--format=%s", published[0]) if len(published) == 1 else
+                                  f"workflow, {len(published)} changes")
         out = subprocess.run(["gh", "pr", "create", "-R", slug, "--base", "main", "--head", share_branch(),
                               "--title", title, "--body", body], capture_output=True, text=True)
         if out.returncode != 0:
@@ -420,7 +462,38 @@ def cmd_push() -> int:
         print("fill in its Evidence and Merge Danger (gh pr edit, or on GitHub) before asking for a merge")
     else:
         print(f"pushed '{share_branch()}'. Open the pull request: https://github.com/{slug}/compare/main...{share_branch()}")
-    print("once it is merged on GitHub: ./venv/bin/python scripts/upstream.py pull")
+    print("once it is merged on GitHub: ./venv/bin/python scripts/upstream.py release, then pull")
+    return 0
+
+
+def cmd_release() -> int:
+    """After the owner merges a pull request from `push`: make the starter's newest CHANGELOG.md version a
+    GitHub release (which tags the starter's main as vN). Needs gh and write access to the starter."""
+    up = remote()
+    git("fetch", "-q", up)
+    slug = github_slug(up)
+    text = git("show", f"{up}/main:{CHANGELOG}", check=False)
+    m = VERSION_RE.search(text)
+    if not m:
+        print(f"the starter's main has no {CHANGELOG} version yet: `push` writes one, the owner merges it")
+        return 0
+    version = f"v{m.group(1)}"
+    if git("ls-remote", "--tags", up, f"refs/tags/{version}", check=False):
+        print(f"{version} is already released")
+        return 0
+    if not shutil.which("gh"):
+        sys.exit(f"needs the GitHub CLI to release {version} (brew install gh; gh auth login)")
+    rest = text[m.end():]
+    nxt = VERSION_RE.search(rest)
+    notes = (rest[:nxt.start()] if nxt else rest).split("\n", 1)[-1].strip()
+    sha = git("rev-parse", f"{up}/main")
+    out = subprocess.run(["gh", "release", "create", version, "-R", slug, "--target", sha, "--title", version,
+                          "--notes", notes], capture_output=True, text=True)
+    if out.returncode != 0:
+        sys.exit(f"could not release {version}:\n{out.stderr.strip()}")
+    git("fetch", "-q", "--tags", up, check=False)
+    print(f"released {version}: {out.stdout.strip()}")
+    print("bring it here: ./venv/bin/python scripts/upstream.py pull, then backup")
     return 0
 
 
@@ -537,7 +610,7 @@ def cmd_private(arg: str | None) -> int:
 
 
 def cmd_backup() -> int:
-    """Push your main, every local branch and the shared-notes to your private repo."""
+    """Push your main, every local branch, every tag and the shared-notes to your private repo."""
     priv = private_remote()
     if not priv:
         sys.exit("no private repo yet -- run: ./venv/bin/python scripts/upstream.py private [name]")
@@ -547,7 +620,7 @@ def cmd_backup() -> int:
     if slug and gh_is_private(slug) is False:
         sys.exit(f"{slug} is PUBLIC on GitHub -- your parts would be public. Make it private first "
                  f"(gh repo edit {slug} --visibility private --accept-visibility-change-consequences)")
-    refs = ["refs/heads/*:refs/heads/*"]
+    refs = ["refs/heads/*:refs/heads/*", "refs/tags/*:refs/tags/*"]  # tags: your parts' printed versions too
     if git("rev-parse", "--verify", "--quiet", f"refs/notes/{NOTES}", check=False):
         refs.append(f"refs/notes/{NOTES}:refs/notes/{NOTES}")
     out = subprocess.run(["git", "push", "--porcelain", priv, *refs], cwd=ROOT, capture_output=True, text=True)
@@ -584,6 +657,8 @@ def main() -> int:
         return cmd_pull()
     if cmd == "push":
         return cmd_push()
+    if cmd == "release":
+        return cmd_release()
     if cmd == "check-push":
         return cmd_check_push(rest[0] if rest else "")
     if cmd == "check-commit":

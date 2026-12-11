@@ -48,6 +48,18 @@ def layout_down(folder) -> str | None:
     return _layout_str(folder, "DOWN")
 
 
+def layout_earlier(folder) -> str | None:
+    """The EARLIER string in <folder>/layout.py: what earlier parts for the same job did, each thing kept or
+    dropped (with why), or "none". None while it is empty, or for a layout older than the rule."""
+    return _layout_str(folder, "EARLIER")
+
+
+def layout_moves(folder) -> str | None:
+    """The MOVES string in <folder>/layout.py: each motion the part must give, the places it could happen, and
+    which candidate uses which, or "none". None while it is empty, or for a layout older than the rule."""
+    return _layout_str(folder, "MOVES")
+
+
 def layout_pending(folder) -> bool:
     """True while <folder>/layout.py has a CONFIRMED line that is still empty: sketches drawn, the
     user's letter not in yet. (A part from before the sketch rule, with no CONFIRMED line, is not pending.)"""
@@ -93,6 +105,16 @@ def require_layout(script: str, exempt: str | None = None) -> None:
         assert confirmed.strip()[:1].upper() in letters, (
             f"{name}: CONFIRMED must start with the letter of a drawn candidate ({', '.join(letters)}), "
             f"got {confirmed.strip()[:30]!r} -- {step0}.")
+    # A redesign may drop a feature, but never silently: no check can fail for a feature nobody drew.
+    assert "\nEARLIER" not in "\n" + layout.read_text() or layout_earlier(folder), (
+        f"{name}: EARLIER is empty in layout.py. Look for earlier parts doing the same job (parts/, parts/BACKLOG.md), "
+        f"list what each feature of theirs was for, kept or dropped + why, and show the user the dropped ones. "
+        f'No earlier part: EARLIER = "none".')
+    # Candidates that only swap how a joint locks miss the design where an existing part does the moving.
+    assert "\nMOVES" not in "\n" + layout.read_text() or layout_moves(folder), (
+        f"{name}: MOVES is empty in layout.py. List each way the part must move or adjust, at least two places "
+        f"each could happen (where it mounts; a fastener already there), and which candidate uses which. "
+        f'No motion: MOVES = "none".')
 
 
 @dataclass(frozen=True)
@@ -144,9 +166,21 @@ def assert_bbox(part, size: tuple[float, float, float], tol: float = 0.01, on_be
         assert abs(bb.min.Z) <= tol, f"part's lowest point is Z={bb.min.Z:.3f}, expected 0 (print bed)"
 
 
+def volume(shape) -> float:
+    """Volume in mm^3, integrated to a tolerance. `Shape.volume` uses a fixed coarse integration that
+    reads ~10% off on a body with a long spline outline (an organic plate)."""
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+
+    props = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape.wrapped, props, 1e-6)
+    return props.Mass()
+
+
 def assert_volume(part, lo: float, hi: float) -> None:
     """A bad boolean often changes volume by an amount that's obvious at a glance."""
-    assert lo < part.volume < hi, f"volume {part.volume:.0f} mm^3 outside the expected {lo:.0f}-{hi:.0f}"
+    v = volume(part)
+    assert lo < v < hi, f"volume {v:.0f} mm^3 outside the expected {lo:.0f}-{hi:.0f}"
 
 
 def assert_holes(part, radius: float, positions: list[tuple[float, float]], tol: float = 0.01) -> None:
