@@ -54,6 +54,13 @@ sits and how it works. It recommends one and explains the trade-offs. If you
 already have a part that did the same job, it also tells you which of the old
 one's features the new one leaves out, so nothing disappears quietly.
 
+For a part that moves or adjusts, the agent first asks how you use it (how
+often you change it, by hand or with a tool) and lists every place each
+movement could happen, including where the part bolts on. So the options
+differ in how the part works, not just in how a joint locks. If you turn one
+down as too big, it says which feature causes the size before cutting
+anything, so the parts you liked stay.
+
 - **Reply with a letter.** *"B."*
 - **Or a letter plus changes.** *"B, but put the knob on the other side."*
 - **Or ask for something else.** *"None of these, can it clip on instead of bolting?"*

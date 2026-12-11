@@ -91,7 +91,10 @@ walks the whole loop.
    photos settle orientation, so read the installed-state photo before the
    first line of geometry. When an earlier part did the same job, record in
    `EARLIER` (`layout.py`) what each of its features was for, kept or dropped;
-   the part won't build while it is empty. A new mechanism mid-design (a different joint,
+   the part won't build while it is empty. Likewise `MOVES`: each motion the
+   part must give, at least two places it could happen (where it mounts; a
+   fastener already there), and which candidate uses which -- candidates differ
+   in structure, not only in how a joint locks. A new mechanism mid-design (a different joint,
    lock, or way to fold) goes back to this step: sketch lettered options,
    don't just code one.
 1. Fill in `parts/<name>/<name>.py` (from `parts/templates/part_template.py`,

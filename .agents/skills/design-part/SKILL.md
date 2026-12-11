@@ -32,16 +32,31 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
    the part header as ASSUMED, and keep the first model simple and parametric
    (skip ornate detailing and companion parts until real measurements or a
    test-fit confirm the interface).
+   For anything that adjusts, ask **how it is used** in this first round: how
+   often it is adjusted (each use, once a trip), by hand or with a tool, and
+   while moving or only when parked. These decide where each motion can live.
+   A guess that sets the part's size (a load factor, a speed, how far a pole
+   is extended) is a question for the user, not an assumption: name it and its
+   effect ("bumps at 5x weight nearly triple the size") before adding parts to meet it.
 3. **Sketch lettered candidates.** `./venv/bin/python scripts/new.py part <name>`
    creates `parts/<name>/layout.py`. Draw what exists, then each candidate
    layout as its own lettered schematic (A, B, C) at true scale, dimensions
    with sources in `notes()`, using the exact `common/sketch.py` roles
    (`"existing"`, `"feature"`, `"part"`, `"cutout"`, `"hardware"`, `"carried"`,
    `"guide"` -- never draw printed holes or drains in red `"hardware"`).
+   **Before drawing, map the motions** in `MOVES` (`layout.py`): each way the
+   part must move or adjust, and for each at least two places it could happen
+   -- one where the part meets what it mounts on (a base that turns on its own
+   bolts, a clamp that slides along its rail), one using a fastener or part that
+   is there anyway. Ask of every existing part: can it do a second job?
    Before finalizing candidates, check:
+   - **Different by structure:** candidates differ in where the motions happen and how many parts
+     there are, not only in how a joint locks (teeth vs. pin vs. friction is one candidate drawn three
+     ways). Include the fewest-parts candidate, with jobs merged into parts that are there anyway.
    - **Earlier versions:** read every part on file that did this job -- geometry, checks and backlog
      notes -- and record in `EARLIER` (`layout.py`) what each feature was *for*, kept or dropped + why.
      Show the user the dropped ones beside the sketch. "Fresh design" frees the shape; the lessons carry over.
+     The earlier part's lessons carry over, its structure does not: don't start the candidates from it.
    - **Bed face:** keep large flat parts flush on `Z = 0` (never add small
      underside lugs that float the whole base onto supports).
    - **Drains:** for outdoor recessed pockets, verify every drain hole opens
@@ -58,6 +73,10 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
    the user (in Orca: `orca tab create --url file://<abs path>/layout.svg`).
 5. **Recommend one, then wait.** The user answers with a letter plus
    corrections. "Yes" to an either/or is not an answer -- ask which.
+   **Rejected as too big, heavy or busy?** Before sketching again, list what
+   each feature adds (grams, mm) and what it is for; cut what causes the bulk
+   and keep the rest. Removing a whole motion or a sound structure (a fork, a
+   second support) along with it is a choice to show the user, not a default.
 6. **Record it:** set `CONFIRMED = "<letter> + <corrections> -- user, <date>"`
    in `layout.py`. Never before they answer.
 7. **Model it** in the route `new.py` picked (PROJECT.md "Default shape route",

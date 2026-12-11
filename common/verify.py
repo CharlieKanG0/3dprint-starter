@@ -54,6 +54,12 @@ def layout_earlier(folder) -> str | None:
     return _layout_str(folder, "EARLIER")
 
 
+def layout_moves(folder) -> str | None:
+    """The MOVES string in <folder>/layout.py: each motion the part must give, the places it could happen, and
+    which candidate uses which, or "none". None while it is empty, or for a layout older than the rule."""
+    return _layout_str(folder, "MOVES")
+
+
 def layout_pending(folder) -> bool:
     """True while <folder>/layout.py has a CONFIRMED line that is still empty: sketches drawn, the
     user's letter not in yet. (A part from before the sketch rule, with no CONFIRMED line, is not pending.)"""
@@ -104,6 +110,11 @@ def require_layout(script: str, exempt: str | None = None) -> None:
         f"{name}: EARLIER is empty in layout.py. Look for earlier parts doing the same job (parts/, parts/BACKLOG.md), "
         f"list what each feature of theirs was for, kept or dropped + why, and show the user the dropped ones. "
         f'No earlier part: EARLIER = "none".')
+    # Candidates that only swap how a joint locks miss the design where an existing part does the moving.
+    assert "\nMOVES" not in "\n" + layout.read_text() or layout_moves(folder), (
+        f"{name}: MOVES is empty in layout.py. List each way the part must move or adjust, at least two places "
+        f"each could happen (where it mounts; a fastener already there), and which candidate uses which. "
+        f'No motion: MOVES = "none".')
 
 
 @dataclass(frozen=True)
