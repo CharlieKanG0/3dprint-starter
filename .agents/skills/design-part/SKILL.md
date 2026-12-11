@@ -103,6 +103,27 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
      safety cord). For quick-release pins and latches, check that retention
      (snap-click detent, hard stop, or keeper) alongside static load strength, and assert a positive mid-travel detent overlap plus
      hard-stop collision beyond travel limits.
+   - **Bed-facing overhangs:** start bed-facing transitions (`Z = 0`) on knobs,
+     caps, and domes with a **straight `<= 40-45°` ruled bevel** -- never a
+     near-tangent `ruled=False` curve that curls without supports. Save smooth
+     organic curves for vertical or inward-tapering upward faces.
+   - **Captive nut pockets:** default hex pockets in knobs/handles to **press-fit
+     retention** (`+0.06 mm` flat guide + 3x `0.12-0.14 mm` crush ribs on
+     alternating flats + `0.4 mm` 45° lead-in), size depth `~0.05 mm` shallower
+     than the measured nut so it bears flush metal-to-metal on the washer, and
+     assert a positive crush-rib bite control against the measured nut.
+   - **Anti-slip teeth & hard stops:** for sliding shear locks, use **deep
+     (`>= 2.0 mm`) steep-flank (`<= 12°`) trapezoidal spline teeth** backed by a
+     rigid wall (`>= 4.5 mm`) rather than shallow 45° V-grooves; extend
+     through-hole centering collars down to kiss the mating rail/base (`0.05 mm`
+     nominal gap) so bolt clamping loads a solid hard stop instead of flexing the
+     cap across an air gap.
+   - **Enclosed-channel support cleanout:** when a closed-end captive channel
+     needs internal support, add a small `Ø4-5 mm` teardrop-topped push-out hole
+     through the closed end (smaller than the captive bolt head) so an Allen key
+     pushes the support core straight out the open keyhole.
+   - **Engraving on mirrored L/R parts:** always deboss text/logos **per-hand
+     after mirroring** so left and right parts both read left-to-right.
    When a part uses reusable store-bought hardware (clamping knobs, locking pins,
    latches, straps), save it once in `things/<name>.py` with a `build_*()`
    clearance solid rather than duplicating its dimensions across parts and assemblies.
@@ -129,6 +150,16 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
    leaves Supports OFF) -- and, if the user described a new real object future
    parts will likely fit, offer to save it to `things/` (AGENTS.md), unless you
    already asked.
+   When a PETG part uses a dual-nozzle **PLA breakaway support**, always specify:
+   **Support/raft base = Default (PETG)** and **Support/raft interface = PLA**
+   (`2` top & `2` bottom interface layers, `0 mm` top/bottom Z-distance, `0 mm`
+   interface spacing, `0.35 mm` XY distance) -- never PLA on the hot PETG build
+   plate -- with bed temp `<= 70 °C`, slight chamber venting, and multi-part
+   plates split to separate objects (**Split -> To Objects**) so supports are
+   enabled **per-object only** on parts that truly need them. When the user
+   saves a `.3mf` project and asks to verify settings, inspect its
+   `Metadata/project_settings.config`, `Metadata/model_settings.config`, and
+   mesh hands directly rather than guessing.
    **Hand it to their slicer:** always ask the user first, naming the exact
    file(s) to load. Once confirmed, open the `.step` in the slicer `PROJECT.md`
    names, in a **new project/window** every time -- never imported into a
