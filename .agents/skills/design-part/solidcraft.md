@@ -39,6 +39,9 @@ it with numbers, show it.
    mismatch means fix that feature (`timeline.redefine`) before the next stage.
 6. **Check positions cheaply.** Hole and boss axes: `body_topology {"body":
    ..., "faces": "cylinders"}`. Totals: `measure {"summary": true}`.
+   When the owner wants to watch, first run the whole step list and the fit and strength checks headless on a copy
+   (`solidcraft-cli run steps.json --save <copy>.sc`), then build once in the window. After that, change the model in
+   place (`parameters.change`, `timeline.redefine`): rebuilding from the start on screen looks like going in circles.
 7. **Finish** each body with `body.print_face`, save (`save` as a batch step,
    `document` set), then run the part script: its checks and viewer are the
    record, not SolidCraft's replies.
