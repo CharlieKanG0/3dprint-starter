@@ -116,8 +116,11 @@ walks the whole loop.
    PNGs in `exports/`; read them) and compare it to the reference photos
    before refining. A wrong shape caught here costs one build; caught after
    the details are in, it costs all of them.
-5. Once a part has been printed and test-fit, move its backlog line from
-   "Backlog" to "Done" in `parts/BACKLOG.md`.
+5. When files go to the slicer for a real print, mark them as the part's next
+   version: `./venv/bin/python scripts/printed.py <name> "<material, which pieces>"`
+   (a tag, `<name>/v1`, on the committed files; `backup` keeps it). Once a part has
+   been printed and test-fit, move its backlog line from "Backlog" to "Done" in
+   `parts/BACKLOG.md`.
 
 ### Modifying a downloaded model
 
@@ -175,7 +178,7 @@ yours too.
   commits, as a pull request. With no `origin` yet, the work exists on one
   computer: offer `upstream.py private` once.
 - **The loop: branch -> your main -> `backup` -> `push` (pull request) ->
-  owner merges -> `pull` -> `backup`** (diagram in `docs/sharing.md`). Merge a finished branch (a part or a
+  owner merges -> `release` -> `pull` -> `backup`** (diagram in `docs/sharing.md`). Merge a finished branch (a part or a
   fix) into main and run `upstream.py backup` straight away: it is private,
   so back up without asking. `push` shares only what is on main, as a pull
   request on the starter (one `share` branch, updated on each push), never
@@ -183,6 +186,8 @@ yours too.
   (Summary, Evidence, Merge Danger): `push` fills in the commits, you fill in the
   before/after evidence from real runs and the merge danger (`gh pr edit`). The owner
   merges it on GitHub (merge commit or rebase, not squash), then `pull` brings it back.
+  Each pull request is the starter's next version (v1, v2...): `push` writes its entry
+  in `CHANGELOG.md`, and `release` makes it a GitHub release once merged.
 - Personal facts (your printer, material, vehicle, editor) go in `PROJECT.md`
   or `common/printer.py`, never into framework files.
 - `./venv/bin/python scripts/upstream.py status` shows workflow commits not

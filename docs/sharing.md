@@ -47,6 +47,9 @@ How a change travels:
   6. backup again: the pull added to your main
 ```
 
+Between 4 and 5, `release` gives the merged change its version number on
+GitHub (see "Versions" below).
+
 Steps 3 to 5 happen only when a toolbox improvement is worth sharing; a new
 design goes 1 → 2 and stops there.
 
@@ -111,6 +114,27 @@ to everyone:
 The agent keeps toolbox improvements and designs separate as it works, and asks
 before sharing anything. A second safety check refuses to save (commit) a
 change that mixes the two, so they always land as separate steps.
+
+## Versions
+
+Every change is already logged by git. Versions add names you can point at:
+
+- **The shared toolbox** goes up one version (v1, v2, ...) with each pull
+  request. Its `CHANGELOG.md` lists what each version changed, newest first:
+  `push` writes the entry into the pull request, and once it is merged,
+  `./venv/bin/python scripts/upstream.py release` makes it a release on GitHub.
+  `status` says which version the toolbox is on.
+- **Your parts** get a version each time you print one. Tell the agent what
+  you're printing and it marks the files that went to the slicer:
+
+  ```sh
+  ./venv/bin/python scripts/printed.py phone_holder "PETG, both pieces"   # phone_holder/v1, then v2...
+  ./venv/bin/python scripts/printed.py phone_holder                       # list them
+  ```
+
+  However the design changes later, the files you printed stay findable:
+  `git checkout phone_holder/v1 -- parts/phone_holder` brings them back.
+  Backups include these markers; the shared toolbox never gets them.
 
 ## Your own files inside the toolbox folders
 

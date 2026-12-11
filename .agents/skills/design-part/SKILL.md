@@ -135,7 +135,8 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
    project they already have open (macOS: `open -n -a "<Slicer>" <file>`; plain
    `open -a` adds it to the open project) -- and show it in the file browser
    (`open -R <file>`), so they never hunt for a path. Not named yet? Ask once
-   and write it into `PROJECT.md`.
+   and write it into `PROJECT.md`. When they say they're printing it, commit
+   the part and mark it: `scripts/printed.py <name> "<material, which pieces>"`.
 
 A new mechanism halfway through (a different joint, a lock, a way to fold)
 goes back to step 3 with lettered options for it.

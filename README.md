@@ -219,6 +219,7 @@ without an AI too:
 ./venv/bin/python scripts/inspect_model.py model.3mf # health check of a downloaded model
 ./venv/bin/python scripts/new.py mod my_change model.3mf  # start changing a downloaded model
 ./venv/bin/python scripts/build_all.py               # re-check every part
+./venv/bin/python scripts/printed.py phone_holder "PETG"  # mark the files you printed as phone_holder/v1, v2...
 ./venv/bin/python scripts/things.py                  # what's measured, and what's still a guess
 ```
 
