@@ -4,6 +4,10 @@ Each version is one batch of workflow changes merged into the starter, newest fi
 `scripts/upstream.py push` writes the entry into its pull request; once that is merged,
 `scripts/upstream.py release` marks the version on GitHub.
 
+## v2 -- 2026-12-12
+
+- FDM bed-bevel, press-fit nut, deep spline, cleanout & PETG+PLA support rules
+
 ## v1 -- 2026-12-12
 
 - part scripts can set SolidCraft print faces at export, since the app's save can drop them
