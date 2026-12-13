@@ -169,6 +169,10 @@ piece laid on its print face, and the agent loads them with
 
 ## Printing and testing the fit
 
+- **Pre-flight slicer check:** After arranging parts and setting supports in
+  Bambu Studio or OrcaSlicer, save your project (`.3mf`) and ask the agent to
+  check your settings (`scripts/check_3mf.py`). It verifies part counts, colors,
+  placed bed fit, and catches support/temperature traps before you hit Print.
 - **Print the critical piece first,** the one that has to fit something
   (a clip, a joint, a pocket for a nut). It's quicker than printing the whole
   thing and finding one bit doesn't fit. When the fit is in the middle of a
