@@ -36,19 +36,36 @@ def check_mode() -> bool:
     return bool(os.environ.get("PART_CHECK"))
 
 
+def _export_named_step(part, target: Path) -> None:
+    """Export `part` to `target` with a clean STEP PRODUCT name (defaulting to `target.stem`)
+    so slicers like Bambu Studio show the part name instead of OpenCASCADE's `=>[0:1:1:2]`."""
+    had_label = hasattr(part, "label")
+    prev_label = getattr(part, "label", "") if had_label else None
+    changed = False
+    if had_label and not prev_label:
+        part.label = target.stem
+        changed = True
+    try:
+        export_step(part, str(target))
+    finally:
+        if changed:
+            part.label = prev_label
+
+
 def export_part(part, path: str | Path) -> bool:
     """Write `part` to a STEP file. Returns False (and writes nothing) in check mode
     or when any PARAM_* override is set -- a sweep must not overwrite the real model.
     In render mode (PART_RENDER=dir) the file goes to `dir` instead, always."""
+    path = Path(path)
     render_dir = os.environ.get("PART_RENDER")
     if render_dir:
         out = Path(render_dir)
         out.mkdir(parents=True, exist_ok=True)
-        export_step(part, str(out / Path(path).name))
+        _export_named_step(part, out / path.name)
         return True
     if check_mode() or os.environ.get("PART_NO_EXPORT") or any(k.startswith("PARAM_") for k in os.environ):
         return False
-    export_step(part, str(path))
+    _export_named_step(part, path)
     return True
 
 

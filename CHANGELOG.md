@@ -4,6 +4,10 @@ Each version is one batch of workflow changes merged into the starter, newest fi
 `scripts/upstream.py push` writes the entry into its pull request; once that is merged,
 `scripts/upstream.py release` marks the version on GitHub.
 
+## v3 -- 2026-12-13
+
+- add scripts/check_3mf.py slicer pre-flight check & clean STEP part names
+
 ## v2 -- 2026-12-12
 
 - FDM bed-bevel, press-fit nut, deep spline, cleanout & PETG+PLA support rules

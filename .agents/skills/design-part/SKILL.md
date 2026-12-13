@@ -157,9 +157,10 @@ Follow `AGENTS.md` "Workflow". This is the order, with the steps people skip in 
    plate -- with bed temp `<= 70 °C`, slight chamber venting, and multi-part
    plates split to separate objects (**Split -> To Objects**) so supports are
    enabled **per-object only** on parts that truly need them. When the user
-   saves a `.3mf` project and asks to verify settings, inspect its
-   `Metadata/project_settings.config`, `Metadata/model_settings.config`, and
-   mesh hands directly rather than guessing.
+   saves a `.3mf` project and asks to verify settings, run
+   `./venv/bin/python scripts/check_3mf.py <path-or-part>` to inspect its
+   slicer settings, part counts, filament slots, placed bed fit, and common
+   support/temperature traps directly rather than guessing.
    **Hand it to their slicer:** always ask the user first, naming the exact
    file(s) to load. Once confirmed, open the `.step` in the slicer `PROJECT.md`
    names, in a **new project/window** every time -- never imported into a
