@@ -4,6 +4,10 @@ Each version is one batch of workflow changes merged into the starter, newest fi
 `scripts/upstream.py push` writes the entry into its pull request; once that is merged,
 `scripts/upstream.py release` marks the version on GitHub.
 
+## v4 -- 2026-12-19
+
+- make SolidCraft CLI-first + in-session live MCP hybrid flow the default
+
 ## v3 -- 2026-12-13
 
 - add scripts/check_3mf.py slicer pre-flight check & clean STEP part names
