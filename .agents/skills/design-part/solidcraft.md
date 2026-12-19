@@ -1,13 +1,56 @@
-# Building a part in SolidCraft over MCP
+# Building a part in SolidCraft (hybrid CLI + live MCP)
 
 Read before the first SolidCraft call of a session. It is this repo's working
-notes on top of SolidCraft's own guide (`skill_reference`) and its MCP docs
-(github.com/tangency-labs/solidcraft, `docs/mcp.md`): how to build a part the
-owner can watch, at the lowest token cost. Every SolidCraft reply is paid for in
-tokens, so the leading word here is *staged*: plan one stage, build it, check
-it with numbers, show it.
+notes on top of SolidCraft's own guide (`solidcraft-cli skill solidcraft-modeling`
+or `skill_reference`) and its MCP docs (github.com/tangency-labs/solidcraft,
+`docs/mcp.md`).
 
-## Steps
+The default workflow is **hybrid**: build, check and export headless with
+`solidcraft-cli` first, open the `.sc` in SolidCraft to inspect, then use live
+MCP in the same agent session for face-click or in-place iteration. CLI-first
+gives the lowest token cost, a reproducible recipe, and uses zero live app
+connections (SolidCraft caps concurrent live MCP connections, so keeping new
+geometry and full rebuilds headless avoids exhausting slots). Live watched
+builds over MCP remain available whenever the owner explicitly asks to watch.
+
+## Default path: CLI-first build, check & open
+
+Use this for new geometry and full rebuilds:
+
+1. **Read the guide once, narrowly.** `solidcraft-cli skill solidcraft-modeling`
+   (or `skill_reference {"skill": "solidcraft-modeling", "file": "SKILL.md"}`)
+   for the workflow; the ~15k-token `reference.md` only when a command shape
+   below and `solidcraft-cli commands` / `find_commands` don't settle it.
+2. **Work the numbers in Python, not in prose.** Heights, clearances at every
+   joint position and the expected volume of each stage go in `layout.py` (or
+   a scratch script) and are printed. Reasoning a whole part through in
+   thinking is slow, invisible to the owner, and gets redone when the shape
+   changes.
+3. **Run the recipe headless and check it.** Write the command list as JSON
+   (e.g. under `exports/`), build the design, verify it, and check visuals
+   before opening the app:
+   - Build and save:
+     `solidcraft-cli run <steps.json> --save parts/<name>/<name>.sc`
+     (add `--results` or `--param-check warn` when debugging a step).
+   - Measure and verify timeline health:
+     `solidcraft-cli eval parts/<name>/<name>.sc`
+   - Visual check without the GUI:
+     `solidcraft-cli snapshot parts/<name>/<name>.sc --out <shot.png> --view iso`
+     (supports `--section`, `--body`, `--no-grid`).
+   - Finish each body with `body.print_face`, then run the part script
+     (`./venv/bin/python parts/<name>/<name>.py`): its checks and viewer are
+     the record.
+4. **Open in SolidCraft to inspect.** Open the saved file in the desktop app
+   (macOS: `open -a SolidCraft parts/<name>/<name>.sc`) so the owner can orbit
+   it, inspect sections, or click faces for the next iteration.
+
+## Live MCP in the same session (face-click iteration & watched builds)
+
+Once the `.sc` is open, stay in the current agent session over live MCP (rather
+than switching to an uncontexted chat) when the owner clicks faces or asks for
+in-place tweaks, or when the owner explicitly asks to watch a build live. Open
+SolidCraft with Preferences > Assistant > "Let AI agents connect" on **before**
+the first MCP call of a session, or the call connects to a hidden headless copy.
 
 1. **Target the design.** Open the part's `.sc` in its own tab with a
    `call_command` of its own (rollback batches refuse tab changes):
@@ -15,36 +58,33 @@ it with numbers, show it.
    `"document": "<absolute path>.sc"` on every `batch` and `call_command`: the
    default is whatever tab is in front, and the owner switches tabs while you
    work. Done when `doc.open` names the design you expect.
-2. **Read the guide once, narrowly.** `skill_reference {"skill":
-   "solidcraft-modeling", "file": "SKILL.md"}` for the workflow; the
-   ~15k-token `reference.md` only when a command shape below and
-   `find_commands` don't settle it. To see what a design holds:
+2. **Inspect cheaply.** To see what a design holds, call
    `inspect_design {"measure": false, "sketches": false, "timeline": "summary"}`
-   (or `"bodies": "names"`), only after step 1, so it reads your design.
-3. **Work the numbers in Python, not in prose.** Heights, clearances at every
-   joint position and the expected volume of each stage go in `layout.py` (or
-   a scratch script) and are printed. Reasoning a whole part through in
-   thinking is slow, invisible to the owner, and gets redone when the shape
-   changes.
-4. **Block out first.** The first build stage is every body as plain
-   primitives (box, cylinder) at true size and position, so the owner sees
-   the whole part within minutes. Parameters go in that same first batch.
-   Details (holes, pockets, teeth, chamfers) follow as one stage each, then the
-   shape pass (AGENTS.md "House rules": organic form, strength for weight).
-5. **Build each stage in one `batch`** with `"verbose": false` and an
-   `"expect": {"volume_mm3": ..., "bodies": ..., "bbox": ...}` from step 3: the
-   reply then carries the check, with no separate `measure`. Run a risky
-   boolean (face teeth, a fillet or shell on a busy body) first with
-   `"dry_run": true`. A stage is done when `expectation.ok` is true; a
-   mismatch means fix that feature (`timeline.redefine`) before the next stage.
-6. **Check positions cheaply.** Hole and boss axes: `body_topology {"body":
-   ..., "faces": "cylinders"}`. Totals: `measure {"summary": true}`.
-   When the owner wants to watch, first run the whole step list and the fit and strength checks headless on a copy
-   (`solidcraft-cli run steps.json --save <copy>.sc`), then build once in the window. After that, change the model in
-   place (`parameters.change`, `timeline.redefine`): rebuilding from the start on screen looks like going in circles.
-7. **Finish** each body with `body.print_face`, save (`save` as a batch step,
-   `document` set), then run the part script: its checks and viewer are the
-   record, not SolidCraft's replies.
+   (or `"bodies": "names"`), only after step 1, so it reads your design. Hole
+   and boss axes: `body_topology {"body": ..., "faces": "cylinders"}`. Totals:
+   `measure {"summary": true}`.
+3. **Iterate in place.** Change parameters with `parameters.change` and update
+   features with `timeline.redefine` (or `timeline.reorder` / `timeline.roll_to`):
+   never rebuild from scratch on screen -- rebuilding from the start in the
+   window looks like going in circles and wastes tokens.
+4. **If the owner asks for a watched live build:** first run the whole step
+   list and the fit and strength checks headless on a copy
+   (`solidcraft-cli run steps.json --save <copy>.sc`), then build once cleanly
+   in the window in stages:
+   - **Block out first:** every body as plain primitives (box, cylinder) at
+     true size and position plus parameters in that first batch, so the owner
+     sees the whole part within minutes. Details (holes, pockets, teeth,
+     chamfers) follow as one stage each, then the shape pass (AGENTS.md
+     "House rules": organic form, strength for weight).
+   - **Check each stage in one `batch`** with `"verbose": false` and an
+     `"expect": {"volume_mm3": ..., "bodies": ..., "bbox": ...}` from Python:
+     the reply then carries the check, with no separate `measure`. Run a risky
+     boolean (face teeth, a fillet or shell on a busy body) first with
+     `"dry_run": true`. A stage is done when `expectation.ok` is true; a
+     mismatch means fix that feature (`timeline.redefine`) before the next stage.
+5. **Save and verify.** Finish each body with `body.print_face`, save (`save`
+   as a batch step, `document` set), then run the part script: its checks and
+   viewer are the record, not SolidCraft's replies.
 
 ## Command shapes used in this repo (checked 2026-12-09)
 
