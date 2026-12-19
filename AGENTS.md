@@ -227,8 +227,8 @@ separate venv.
 - **A part whose shape is a SolidCraft design** (`scripts/new.py part <name>` when `PROJECT.md`'s
   "Default shape route" is solidcraft, or `--solidcraft` for one part; `--build123d` overrides;
   README "How the two routes differ", `docs/designing.md#designing-in-solidcraft`): `parts/<name>/<name>.sc` is the
-  source, edited only in SolidCraft (its MCP server, its Assistant, or the owner). The part script
-  (`parts/templates/solidcraft_part_template.py`) re-exports every body headless with
+  source, built and edited via SolidCraft (`solidcraft-cli`, its live MCP server, or by hand).
+  The part script (`parts/templates/solidcraft_part_template.py`) re-exports every body headless with
   `common/solidcraft.py` (`export_bodies`, `load_design`, `design_params`), checks each one, and
   writes `<name>_<Body>.step/.3mf`, so `build_all`, `render`, `view` and `asm.part(name,
   step=f"{name}_{Body}")` work unchanged. Sketch-first and `CONFIRMED` still apply. Model bodies in
@@ -236,11 +236,13 @@ separate venv.
   parameter comment (the part prints them), and read sizes in assemblies from `design_params`,
   never retype them. Every number the design shares with `things/` or `common/hardware.py` goes in
   the part script's `SHARED` dict (`assert_params`), since the design can't import them.
-  `PARAM_<sc param>="<expr>"` sweeps it like any part. The owner watches the build live in the
-  SolidCraft window (the app must be open with agents allowed before the first MCP call); still
-  finish with a plain run of the part script so the checked result opens in the viewer. Before the
-  first SolidCraft call of a session, read `.agents/skills/design-part/solidcraft.md`: target the
-  `.sc` by path on every call, build in watched stages, check each with `expect`.
+  `PARAM_<sc param>="<expr>"` sweeps it like any part. Default to the hybrid flow in
+  `.agents/skills/design-part/solidcraft.md` (read it before the first SolidCraft call): build,
+  check and export headless with the CLI first (`solidcraft-cli run <steps.json> --save
+  parts/<name>/<name>.sc`), open the `.sc` in SolidCraft to inspect, then use live MCP in the same
+  session for face-click or in-place iteration (or run a watched live build over MCP when the owner
+  asks to watch; the app must be open with agents allowed before the first MCP call). Still finish
+  with a plain run of the part script so the checked result opens in the viewer.
 - A design from another CAD app arrives as files: one STEP per printed piece in assembled position,
   one 3MF per piece laid on its print face. Check it with an assembly that loads them via
   `common/external.py` (`load_step`, `check_print_file`, `rotate_about` for joint positions,
